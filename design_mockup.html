@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bản Vẽ Thiết Kế & Kiểm Thử Màu Sắc Giao Diện - Fashion Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,400&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* CSS Reset & Studio Frame */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        :root {
+            /* MẶC ĐỊNH: OPTION A - WARM LINEN & ESPRESSO (KHUYÊN DÙNG NHẤT) */
+            --bg-body: #f8f6f0;
+            --bg-card: #ffffff;
+            --text-color: #1c1917;
+            --text-muted: #78716c;
+            --header-bg: rgba(248, 246, 240, 0.92);
+            --navbar-bg: #1c1917;
+            --navbar-hover: #2e2825;
+            --primary-color: #1c1917;         /* Nút chính dùng Espresso sang trọng */
+            --primary-hover: #332d29;
+            --primary-light: #f2eee6;
+            --accent-color: #b84a39;          /* Đất nung Terracotta tự nhiên thay cho neon hồng */
+            --price-color: #9e2a2b;           /* Đỏ gạch/rượu ấm tự nhiên */
+            --success-color: #3f624d;         /* Xanh lá thông mộc mạc */
+            --warning-color: #c48b36;         /* Vàng hổ phách tự nhiên */
+            --border-color: #e6e0d4;          /* Viền màu lanh tự nhiên */
+            --border-focus: #1c1917;
+            --card-shadow: rgba(28, 25, 23, 0.05);
+            --card-shadow-hover: rgba(28, 25, 23, 0.12);
+            --search-bg: #ece6da;
+            --badge-hot-bg: #b84a39;
+            --badge-sale-bg: #1c1917;
+            --ticker-bg: #1c1917;
+            --ticker-text: #f5f0e6;
+            --palette-name: "Phương Án A: Atelier Warm Linen & Espresso";
+        }
+
+        /* 1. Theme Option A: Atelier Warm Linen & Espresso (Massimo Dutti / COS / Zara Studio style) */
+        body[data-theme="option-a"] {
+            --bg-body: #f8f6f0;
+            --bg-card: #ffffff;
+            --text-color: #1c1917;
+            --text-muted: #78716c;
+            --header-bg: rgba(248, 246, 240, 0.92);
+            --navbar-bg: #1c1917;
+            --navbar-hover: #2e2825;
+            --primary-color: #1c1917;
+            --primary-hover: #332d29;
+            --primary-light: #f2eee6;
+            --accent-color: #b84a39;
+            --price-color: #9e2a2b;
+            --success-color: #3f624d;
+            --warning-color: #c48b36;
+            --border-color: #e6e0d4;
+            --border-focus: #1c1917;
+            --card-shadow: rgba(28, 25, 23, 0.05);
+            --card-shadow-hover: rgba(28, 25, 23, 0.12);
+            --search-bg: #ece6da;
+            --badge-hot-bg: #b84a39;
+            --badge-sale-bg: #1c1917;
+            --ticker-bg: #1c1917;
+            --ticker-text: #f5f0e6;
+            --palette-name: "Phương Án A: Atelier Warm Linen & Espresso (Khuyên dùng)";
+        }
+
+        /* 2. Theme Option B: Nordic Organic & Sage Earth (Muji / Arket / Lemaire style) */
+        body[data-theme="option-b"] {
+            --bg-body: #f5f4ef;
+            --bg-card: #ffffff;
+            --text-color: #232724;
+            --text-muted: #6e746f;
+            --header-bg: rgba(245, 244, 239, 0.94);
+            --navbar-bg: #273129;             /* Xanh rừng than chì mộc */
+            --navbar-hover: #374439;
+            --primary-color: #273129;
+            --primary-hover: #38463b;
+            --primary-light: #e7ece6;
+            --accent-color: #bd593c;          /* Đất sét nung đất mẹ */
+            --price-color: #a44327;           /* Cam gạch nung sẫm */
+            --success-color: #44684d;         /* Xanh rêu tự nhiên */
+            --warning-color: #b9813c;         /* Hổ phách mật ong */
+            --border-color: #e0ded4;
+            --border-focus: #273129;
+            --card-shadow: rgba(39, 49, 41, 0.05);
+            --card-shadow-hover: rgba(39, 49, 41, 0.12);
+            --search-bg: #e8e6dc;
+            --badge-hot-bg: #bd593c;
+            --badge-sale-bg: #273129;
+            --ticker-bg: #273129;
+            --ticker-text: #eff3ee;
+            --palette-name: "Phương Án B: Nordic Organic & Sage Earth";
+        }
+
+        /* 3. Theme Option C: Haute Monotone & Champagne Silk (Vogue / Saint Laurent style) */
+        body[data-theme="option-c"] {
+            --bg-body: #faf9f6;
+            --bg-card: #ffffff;
+            --text-color: #121212;
+            --text-muted: #737373;
+            --header-bg: rgba(250, 249, 246, 0.94);
+            --navbar-bg: #121212;
+            --navbar-hover: #262626;
+            --primary-color: #121212;
+            --primary-hover: #2b2b2b;
+            --primary-light: #f0eee9;
+            --accent-color: #a32222;          /* Đỏ son đậm chất Haute Couture */
+            --price-color: #121212;           /* Giá màu đen tuyền cổ điển */
+            --success-color: #2e5a44;
+            --warning-color: #b07d3b;
+            --border-color: #e5e2db;
+            --border-focus: #121212;
+            --card-shadow: rgba(0, 0, 0, 0.04);
+            --card-shadow-hover: rgba(0, 0, 0, 0.10);
+            --search-bg: #eceae3;
+            --badge-hot-bg: #121212;
+            --badge-sale-bg: #a32222;
+            --ticker-bg: #121212;
+            --ticker-text: #ffffff;
+            --palette-name: "Phương Án C: Haute Monotone & Champagne Silk";
+        }
+
+        /* 4. Theme Gốc (Hiện Tại) để so sánh đối chiếu trực tiếp */
+        body[data-theme="current"] {
+            --bg-body: #f7f5f0;
+            --bg-card: #ffffff;
+            --text-color: #292524;
+            --text-muted: #78716c;
+            --header-bg: rgba(255, 255, 255, 0.95);
+            --navbar-bg: #292524;
+            --navbar-hover: #3d3733;
+            --primary-color: #2563eb;         /* Xanh IT Tailwind */
+            --primary-hover: #1d4ed8;
+            --primary-light: rgba(37, 99, 235, 0.08);
+            --accent-color: #f43f5e;          /* Hồng neon */
+            --price-color: #e11d48;           /* Đỏ dâu rực rỡ */
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --border-color: #e7e3da;
+            --border-focus: #93c5fd;
+            --card-shadow: rgba(41, 37, 36, 0.04);
+            --card-shadow-hover: rgba(41, 37, 36, 0.10);
+            --search-bg: #ece8df;
+            --badge-hot-bg: #f43f5e;
+            --badge-sale-bg: #2563eb;
+            --ticker-bg: #292524;
+            --ticker-text: #ffffff;
+            --palette-name: "Giao Diện Hiện Tại (Chưa chỉnh sửa - Đang bị chói xanh IT)";
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', 'Be Vietnam Pro', -apple-system, sans-serif;
+            background: #0f1115;
+            color: #e2e8f0;
+            min-height: 100vh;
+            padding-bottom: 80px;
+        }
+
+        /* Thanh Điều Khiển Của Nhà Thiết Kế (Designer Control Bar) */
+        .designer-top-bar {
+            background: #181b20;
+            border-bottom: 1px solid #2d333b;
+            padding: 16px 28px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .designer-identity {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .designer-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #d4a373, #a65b44);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        .designer-title-block h1 {
+            font-size: 16px;
+            font-weight: 700;
+            color: #f8fafc;
+            letter-spacing: -0.2px;
+        }
+
+        .designer-title-block p {
+            font-size: 12px;
+            color: #94a3b8;
+            margin-top: 2px;
+        }
+
+        /* Nút Chuyển Bảng Màu Thử Nghiệm */
+        .theme-switcher-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #0d0f12;
+            padding: 5px;
+            border-radius: 12px;
+            border: 1px solid #262c36;
+        }
+
+        .theme-btn {
+            background: transparent;
+            color: #94a3b8;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .theme-btn:hover {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .theme-btn.active {
+            background: #2b323d;
+            color: #ffffff;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+        }
+
+        .theme-btn .color-pip {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .action-approve-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn-approve {
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            color: #ffffff;
+            border: none;
+            padding: 9px 18px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(34, 197, 94, 0.25);
+            transition: transform 0.15s ease;
+        }
+
+        .btn-approve:hover {
+            transform: translateY(-1px);
+        }
+
+        /* Khung Preview Thiết Kế (Design Canvas) */
+        .canvas-container {
+            max-width: 1320px;
+            margin: 28px auto;
+            padding: 0 20px;
+        }
+
+        .curator-note {
+            background: #181b20;
+            border: 1px solid #2d333b;
+            border-left: 4px solid #d4a373;
+            border-radius: 12px;
+            padding: 20px 24px;
+            margin-bottom: 28px;
+            line-height: 1.65;
+        }
+
+        .curator-note h3 {
+            font-size: 16px;
+            color: #f1f5f9;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .curator-note p {
+            font-size: 13.5px;
+            color: #94a3b8;
+        }
+
+        .curator-note .highlight {
+            color: #facc15;
+            font-weight: 600;
+        }
+
+        /* MÔ PHỎNG SHOP KHÁCH HÀNG THẬT TRÊN NỀN BẢN VẼ */
+        .shop-preview-frame {
+            background: var(--bg-body);
+            color: var(--text-color);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.08);
+            transition: background 0.35s ease, color 0.35s ease;
+        }
+
+        /* 1. Ticker Bar */
+        .preview-ticker {
+            background: var(--ticker-bg);
+            color: var(--ticker-text);
+            padding: 9px 24px;
+            font-size: 12.5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            letter-spacing: 0.2px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .ticker-badge-human {
+            background: var(--accent-color);
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 4px;
+            margin-right: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        /* 2. Header */
+        .preview-header {
+            background: var(--header-bg);
+            padding: 16px 36px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-color);
+            backdrop-filter: blur(12px);
+            gap: 20px;
+        }
+
+        .brand-block {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: var(--text-color);
+        }
+
+        .brand-logo-mark {
+            width: 38px;
+            height: 38px;
+            border-radius: 8px;
+            background: var(--text-color);
+            color: var(--bg-card);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+            font-size: 20px;
+        }
+
+        .brand-text h2 {
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            line-height: 1.1;
+        }
+
+        .brand-text span {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* Search input */
+        .search-container {
+            flex: 1;
+            max-width: 480px;
+            position: relative;
+        }
+
+        .search-input-box {
+            width: 100%;
+            background: var(--search-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 9999px;
+            padding: 11px 20px 11px 42px;
+            font-size: 13.5px;
+            color: var(--text-color);
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .search-input-box:focus {
+            border-color: var(--border-focus);
+            background: var(--bg-card);
+            box-shadow: 0 0 0 3px var(--primary-light);
+        }
+
+        .search-icon-pos {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .cart-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--primary-color);
+            color: #ffffff;
+            padding: 9px 18px;
+            border-radius: 9999px;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: background 0.2s ease;
+        }
+
+        .cart-pill:hover {
+            background: var(--primary-hover);
+        }
+
+        .cart-count-bubble {
+            background: var(--accent-color);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 1px 7px;
+            border-radius: 9999px;
+        }
+
+        /* 3. Navigation Bar */
+        .preview-navbar {
+            background: var(--navbar-bg);
+            padding: 0 36px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            overflow-x: auto;
+        }
+
+        .nav-link {
+            color: #d6d3d1;
+            text-decoration: none;
+            padding: 13px 18px;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            transition: all 0.15s ease;
+            position: relative;
+            white-space: nowrap;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: #ffffff;
+            background: var(--navbar-hover);
+        }
+
+        .nav-link.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 18px;
+            right: 18px;
+            height: 3px;
+            background: var(--accent-color);
+        }
+
+        /* 4. Story Categories (Vòng tròn danh mục phong cách may đo) */
+        .story-section {
+            padding: 24px 36px 14px;
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            overflow-x: auto;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .story-node {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 7px;
+            cursor: pointer;
+            text-decoration: none;
+            color: var(--text-color);
+            min-width: 68px;
+        }
+
+        .story-ring {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            padding: 2px;
+            border: 2px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .story-node:hover .story-ring, .story-node.active .story-ring {
+            border-color: var(--accent-color);
+            transform: scale(1.05);
+        }
+
+        .story-inner-circle {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: var(--bg-card);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 2px 6px var(--card-shadow);
+        }
+
+        .story-label {
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: -0.1px;
+        }
+
+        /* 5. Editorial Hero Banner (Tinh tế, đậm chất Lookbook thời trang) */
+        .editorial-hero {
+            margin: 28px 36px;
+            border-radius: 16px;
+            position: relative;
+            overflow: hidden;
+            min-height: 320px;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 10px 30px var(--card-shadow);
+        }
+
+        .hero-img-bg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .hero-scrim {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, rgba(28, 25, 23, 0.88) 0%, rgba(28, 25, 23, 0.45) 50%, rgba(28,25,23,0.1) 100%);
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            padding: 40px 48px;
+            max-width: 600px;
+            color: #ffffff;
+        }
+
+        .hero-tag {
+            display: inline-block;
+            background: var(--accent-color);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            padding: 4px 12px;
+            border-radius: 4px;
+            margin-bottom: 14px;
+            text-transform: uppercase;
+        }
+
+        .hero-content h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 32px;
+            font-weight: 700;
+            line-height: 1.25;
+            margin-bottom: 12px;
+            letter-spacing: -0.5px;
+        }
+
+        .hero-content p {
+            font-size: 14px;
+            color: #d6d3d1;
+            margin-bottom: 22px;
+            line-height: 1.6;
+        }
+
+        .btn-editorial {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #ffffff;
+            color: #1c1917;
+            padding: 12px 24px;
+            border-radius: 9999px;
+            font-size: 13.5px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .btn-editorial:hover {
+            background: var(--bg-body);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+        }
+
+        /* 6. Flash Sale Bar (Tự nhiên, không chói chang kiểu bán hàng chợ) */
+        .sale-strip {
+            margin: 0 36px 28px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-left: 5px solid var(--accent-color);
+            border-radius: 12px;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 10px var(--card-shadow);
+        }
+
+        .sale-strip-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .sale-badge-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: var(--primary-light);
+            color: var(--accent-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 800;
+        }
+
+        .sale-strip-title h4 {
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: -0.2px;
+        }
+
+        .countdown-cluster {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .countdown-cell {
+            background: var(--text-color);
+            color: #ffffff;
+            font-family: monospace;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 3px 7px;
+            border-radius: 4px;
+        }
+
+        /* 7. Catalog Section (Thẻ Sản Phẩm Tự Nhiên & Sang Trọng) */
+        .catalog-container {
+            padding: 0 36px 40px;
+        }
+
+        .catalog-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 22px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 14px;
+        }
+
+        .catalog-header h3 {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+        }
+
+        .filter-pills {
+            display: flex;
+            gap: 8px;
+        }
+
+        .filter-pill {
+            padding: 6px 14px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 9999px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .filter-pill.active {
+            background: var(--text-color);
+            color: #ffffff;
+            border-color: var(--text-color);
+        }
+
+        /* Product Grid */
+        .prod-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 22px;
+        }
+
+        .product-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 2px 8px var(--card-shadow);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .product-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 28px var(--card-shadow-hover);
+        }
+
+        .card-badges {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            z-index: 5;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .badge-hot {
+            background: var(--badge-hot-bg);
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 4px;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-sale {
+            background: var(--badge-sale-bg);
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 4px;
+        }
+
+        .wishlist-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.9);
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            transition: transform 0.15s ease;
+            z-index: 5;
+            font-size: 14px;
+        }
+
+        .wishlist-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .prod-media {
+            width: 100%;
+            height: 290px;
+            background: #f1ede4;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .prod-media img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.4s ease;
+        }
+
+        .product-card:hover .prod-media img {
+            transform: scale(1.04);
+        }
+
+        .prod-details {
+            padding: 16px 16px 14px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        .prod-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11.5px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .prod-category {
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .prod-rating {
+            color: var(--warning-color);
+            font-weight: 700;
+        }
+
+        .prod-title {
+            font-size: 14.5px;
+            font-weight: 700;
+            color: var(--text-color);
+            margin-bottom: 8px;
+            line-height: 1.35;
+        }
+
+        .prod-price-line {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .price-current {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--price-color);
+            letter-spacing: -0.3px;
+        }
+
+        .price-old {
+            font-size: 12.5px;
+            color: var(--text-muted);
+            text-decoration: line-through;
+        }
+
+        .stock-indicator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11.5px;
+            color: var(--success-color);
+            margin-bottom: 14px;
+            font-weight: 600;
+        }
+
+        .pulse-point {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--success-color);
+            box-shadow: 0 0 0 2px rgba(63, 98, 77, 0.2);
+        }
+
+        .card-actions {
+            margin-top: auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .btn-sub-cart {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            padding: 9px 8px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-align: center;
+        }
+
+        .btn-sub-cart:hover {
+            border-color: var(--text-color);
+            background: var(--primary-light);
+        }
+
+        .btn-main-buy {
+            background: var(--primary-color);
+            color: #ffffff;
+            border: 1px solid var(--primary-color);
+            padding: 9px 8px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-align: center;
+        }
+
+        .btn-main-buy:hover {
+            background: var(--primary-hover);
+            border-color: var(--primary-hover);
+        }
+
+        /* 8. Voucher Ticket Showcase */
+        .voucher-strip {
+            margin: 0 36px 36px;
+            background: var(--search-bg);
+            border: 1px dashed var(--border-color);
+            border-radius: 14px;
+            padding: 20px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .voucher-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .voucher-tag-pill {
+            background: var(--warning-color);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 6px;
+            letter-spacing: 0.5px;
+        }
+
+        .voucher-code-display {
+            font-family: monospace;
+            font-weight: 800;
+            font-size: 16px;
+            letter-spacing: 1px;
+            color: var(--text-color);
+        }
+
+        .btn-copy-code {
+            background: var(--primary-color);
+            color: #ffffff;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* Bảng Phân Tích Thông Số Thiết Kế (Design Audit & Tokens) */
+        .design-tokens-section {
+            background: #181b20;
+            border: 1px solid #2d333b;
+            border-radius: 16px;
+            padding: 28px;
+            margin-top: 36px;
+        }
+
+        .tokens-header {
+            margin-bottom: 20px;
+        }
+
+        .tokens-header h2 {
+            font-size: 18px;
+            color: #f8fafc;
+            margin-bottom: 6px;
+        }
+
+        .tokens-header p {
+            font-size: 13px;
+            color: #94a3b8;
+        }
+
+        .swatches-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .swatch-card {
+            background: #21262d;
+            border: 1px solid #30363d;
+            border-radius: 10px;
+            padding: 12px;
+        }
+
+        .swatch-color-box {
+            height: 50px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .swatch-name {
+            font-size: 13px;
+            font-weight: 700;
+            color: #f1f5f9;
+        }
+
+        .swatch-hex {
+            font-family: monospace;
+            font-size: 12px;
+            color: #94a3b8;
+            margin-top: 2px;
+        }
+
+        .swatch-role {
+            font-size: 11.5px;
+            color: #64748b;
+            margin-top: 4px;
+            line-height: 1.4;
+        }
+
+        /* Modal Phê Duyệt Nhanh */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(4px);
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .approval-modal {
+            background: #181b20;
+            border: 1px solid #30363d;
+            border-radius: 16px;
+            max-width: 540px;
+            width: 100%;
+            padding: 28px;
+            color: #f8fafc;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.6);
+        }
+
+        .approval-modal h3 {
+            font-size: 18px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .approval-modal p {
+            font-size: 13.5px;
+            color: #94a3b8;
+            line-height: 1.6;
+            margin-bottom: 16px;
+        }
+
+        .approval-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn-modal-cancel {
+            background: #21262d;
+            color: #c9d1d9;
+            border: 1px solid #30363d;
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-modal-confirm {
+            background: #238636;
+            color: #ffffff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body data-theme="option-a">
+
+    <!-- THANH ĐIỀU KHIỂN CỦA UX/UI DESIGNER -->
+    <header class="designer-top-bar">
+        <div class="designer-identity">
+            <div class="designer-avatar">🎨</div>
+            <div class="designer-title-block">
+                <h1>UX/UI Design System & Visual Proofing</h1>
+                <p>Bản vẽ phối màu tự nhiên (Human-Crafted) cho <b>Fashion Studio</b></p>
+            </div>
+        </div>
+
+        <!-- Trình Chuyển Đổi Bảng Màu Trực Tiếp Để Kiểm Thử -->
+        <div class="theme-switcher-group">
+            <button class="theme-btn active" onclick="switchTheme('option-a', this)">
+                <span class="color-pip" style="background: #b84a39;"></span>
+                <span>Phương Án A (Linen & Espresso) ⭐</span>
+            </button>
+            <button class="theme-btn" onclick="switchTheme('option-b', this)">
+                <span class="color-pip" style="background: #bd593c;"></span>
+                <span>Phương Án B (Nordic Sage)</span>
+            </button>
+            <button class="theme-btn" onclick="switchTheme('option-c', this)">
+                <span class="color-pip" style="background: #a32222;"></span>
+                <span>Phương Án C (Haute Monotone)</span>
+            </button>
+            <button class="theme-btn" onclick="switchTheme('current', this)">
+                <span class="color-pip" style="background: #2563eb;"></span>
+                <span>Giao Diện Cũ (So Sánh)</span>
+            </button>
+        </div>
+
+        <div class="action-approve-box">
+            <button class="btn-approve" onclick="openApprovalModal()">✓ Duyệt & Áp Dụng Ngay</button>
+        </div>
+    </header>
+
+    <main class="canvas-container">
+
+        <!-- LỜI DẪN CỦA DESIGNER -->
+        <div class="curator-note">
+            <h3>📐 Ghi Chú Thiết Kế Từ Senior UX/UI Designer</h3>
+            <p>
+                Chào anh! Với tư cách là người chịu trách nhiệm nghệ thuật & trải nghiệm người dùng, tôi nhận thấy giao diện cũ đang mắc lỗi <span class="highlight">"chắp vá màu sắc công nghệ"</span>: nền màu be lanh ấm nhưng nút bấm lại dùng màu xanh điện tử (#2563eb - màu của SaaS/công nghệ), cùng các vạch hồng neon (#f43f5e) tạo cảm giác như trang web lập trình tự động bằng AI hoặc lấy template miễn phí.
+                <br><br>
+                ✨ <b>Thay đổi then chốt mang tính "Human-Crafted" (Con người thiết kế):</b> 
+                Chúng tôi chuyển triết lý giao diện thành <i>"Quiet Luxury / Organic Canvas"</i> — trang web là giá đỡ vô hình tôn vinh trang phục. 
+                Nút hành động chính dùng màu <b>Đen Than Chì / Espresso (#1C1917)</b> tạo độ đầm sang trọng; điểm nhấn sale/hot dùng màu <b>Đất Nung Terracotta (#B84A39)</b> ấm áp, dịu mắt; các nhãn voucher dùng <b>Vàng Hổ Phách (#C48B36)</b>. 
+                Mời anh bấm thử các nút bên trên để xem trực quan giao diện thay đổi theo thời gian thực!
+            </p>
+        </div>
+
+        <!-- MÔ HÌNH BẢN VẼ GIAO DIỆN KHÁCH HÀNG (LIVE PROTOTYPE) -->
+        <div class="shop-preview-frame">
+
+            <!-- 1. Top Announcement Ticker -->
+            <div class="preview-ticker">
+                <div>
+                    <span class="ticker-badge-human">HOT DEAL</span>
+                    <span>⚡ Giảm giá lên đến 50% BST Thu Đông 2026 &bull; Miễn phí vận chuyển toàn quốc từ 299.000đ</span>
+                </div>
+                <div style="display: flex; gap: 16px; font-size: 12px; color: rgba(255,255,255,0.75);">
+                    <span>📞 0988 123 456</span>
+                    <span>✨ Stylist Tư Vấn Riêng</span>
+                    <span>🔍 Tra Cứu Đơn</span>
+                </div>
+            </div>
+
+            <!-- 2. Header Chính -->
+            <div class="preview-header">
+                <a href="#" class="brand-block">
+                    <div class="brand-logo-mark">F</div>
+                    <div class="brand-text">
+                        <h2>FASHION STUDIO</h2>
+                        <span>Phong Cách & Đẳng Cấp</span>
+                    </div>
+                </a>
+
+                <div class="search-container">
+                    <span class="search-icon-pos">🔍</span>
+                    <input type="text" class="search-input-box" placeholder="Tìm kiếm áo sơ mi linen, quần tây may đo, polo...">
+                </div>
+
+                <div class="header-actions">
+                    <div style="font-size: 13px; font-weight: 600; color: var(--text-muted); cursor: pointer;">
+                        🌙 Sáng / Tối
+                    </div>
+                    <a href="#" class="cart-pill">
+                        <span>🛍️ Giỏ Hàng</span>
+                        <span class="cart-count-bubble">3</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- 3. Navigation Bar -->
+            <nav class="preview-navbar">
+                <a href="#" class="nav-link">☰ TẤT CẢ DANH MỤC</a>
+                <a href="#" class="nav-link active">Trang Chủ</a>
+                <a href="#" class="nav-link">👔 Áo Sơ Mi</a>
+                <a href="#" class="nav-link">👕 Áo Polo Cao Cấp</a>
+                <a href="#" class="nav-link">👖 Quần Tây & Jean</a>
+                <a href="#" class="nav-link">🧥 Áo Khoác / Blazer</a>
+                <a href="#" class="nav-link">🔥 Best Sellers</a>
+                <a href="#" class="nav-link">✨ Stylist Tư Vấn</a>
+            </nav>
+
+            <!-- 4. Story Categories -->
+            <div class="story-section">
+                <div class="story-node active">
+                    <div class="story-ring">
+                        <div class="story-inner-circle">🌟</div>
+                    </div>
+                    <span class="story-label">Tất Cả</span>
+                </div>
+                <div class="story-node">
+                    <div class="story-ring">
+                        <div class="story-inner-circle">👔</div>
+                    </div>
+                    <span class="story-label">Sơ Mi Lanh</span>
+                </div>
+                <div class="story-node">
+                    <div class="story-ring">
+                        <div class="story-inner-circle">👕</div>
+                    </div>
+                    <span class="story-label">Polo Dệt Kim</span>
+                </div>
+                <div class="story-node">
+                    <div class="story-ring">
+                        <div class="story-inner-circle">🧥</div>
+                    </div>
+                    <span class="story-label">Blazer</span>
+                </div>
+                <div class="story-node">
+                    <div class="story-ring">
+                        <div class="story-inner-circle">👖</div>
+                    </div>
+                    <span class="story-label">Quần Kaki</span>
+                </div>
+                <div class="story-node">
+                    <div class="story-ring">
+                        <div class="story-inner-circle">🩳</div>
+                    </div>
+                    <span class="story-label">Quần Short</span>
+                </div>
+            </div>
+
+            <!-- 5. Editorial Hero Banner -->
+            <div class="editorial-hero">
+                <img src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1200&h=420&fit=crop" class="hero-img-bg" alt="Hero Banner">
+                <div class="hero-scrim"></div>
+                <div class="hero-content">
+                    <span class="hero-tag">ATELIER COLLECTION 2026</span>
+                    <h2>NÉT ĐẸP THANH LỊCH TỪ SỢI VẢI TỰ NHIÊN</h2>
+                    <p>Bộ sưu tập tối giản được chắt lọc từ chất liệu đũi, lanh organic và cotton dệt tay. Cảm giác nhẹ tênh, tôn vinh khí chất người mặc.</p>
+                    <a href="#" class="btn-editorial">Khám Phá Bộ Sưu Tập &rarr;</a>
+                </div>
+            </div>
+
+            <!-- 6. Flash Sale Bar -->
+            <div class="sale-strip">
+                <div class="sale-strip-title">
+                    <div class="sale-badge-icon">⚡</div>
+                    <div>
+                        <h4>ƯU ĐÃI ĐẶC QUYỀN TRONG NGÀY</h4>
+                        <span style="font-size: 12px; color: var(--text-muted);">Số lượng giới hạn cho các thiết kế độc quyền</span>
+                    </div>
+                </div>
+                <div class="countdown-cluster">
+                    <span>KẾT THÚC SAU:</span>
+                    <span class="countdown-cell">04</span> :
+                    <span class="countdown-cell">38</span> :
+                    <span class="countdown-cell">12</span>
+                </div>
+            </div>
+
+            <!-- 7. Catalog Grid Sản Phẩm Thực Tế -->
+            <div class="catalog-container">
+                <div class="catalog-header">
+                    <div>
+                        <span style="font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); font-weight: 700;">Curated Selection</span>
+                        <h3>SẢN PHẨM NỔI BẬT</h3>
+                    </div>
+                    <div class="filter-pills">
+                        <div class="filter-pill active">✨ Mới Nhất</div>
+                        <div class="filter-pill">🔥 Bán Chạy</div>
+                        <div class="filter-pill">💰 Giá Tốt</div>
+                    </div>
+                </div>
+
+                <div class="prod-grid">
+                    
+                    <!-- Card 1 -->
+                    <div class="product-card">
+                        <div class="card-badges">
+                            <span class="badge-hot">🔥 BEST SELLER</span>
+                            <span class="badge-sale">-25%</span>
+                        </div>
+                        <button class="wishlist-btn">🤍</button>
+                        <div class="prod-media">
+                            <img src="https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=500&h=600&fit=crop" alt="Áo sơ mi linen">
+                        </div>
+                        <div class="prod-details">
+                            <div class="prod-meta">
+                                <span class="prod-category">Áo Sơ Mi Nam</span>
+                                <span class="prod-rating">⭐ 4.9 (184)</span>
+                            </div>
+                            <h4 class="prod-title">Áo Sơ Mi Linen Cổ Trụ Phom Relaxed Thư Thái</h4>
+                            <div class="prod-price-line">
+                                <span class="price-current">450.000đ</span>
+                                <span class="price-old">600.000đ</span>
+                            </div>
+                            <div class="stock-indicator">
+                                <span class="pulse-point"></span>
+                                <span>Còn 12 chiếc trong kho</span>
+                            </div>
+                            <div class="card-actions">
+                                <button class="btn-sub-cart">🛒 Thêm Giỏ</button>
+                                <button class="btn-main-buy">⚡ Mua Ngay</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card 2 -->
+                    <div class="product-card">
+                        <div class="card-badges">
+                            <span class="badge-hot">✨ NEW ARRIVAL</span>
+                        </div>
+                        <button class="wishlist-btn">🤍</button>
+                        <div class="prod-media">
+                            <img src="https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=500&h=600&fit=crop" alt="Áo thun cotton">
+                        </div>
+                        <div class="prod-details">
+                            <div class="prod-meta">
+                                <span class="prod-category">Áo Thun Cao Cấp</span>
+                                <span class="prod-rating">⭐ 5.0 (92)</span>
+                            </div>
+                            <h4 class="prod-title">Áo Thun Cotton Supima Dày Dặn Định Lượng 250gsm</h4>
+                            <div class="prod-price-line">
+                                <span class="price-current">280.000đ</span>
+                                <span class="price-old">350.000đ</span>
+                            </div>
+                            <div class="stock-indicator">
+                                <span class="pulse-point"></span>
+                                <span>Đang có sẵn mọi size</span>
+                            </div>
+                            <div class="card-actions">
+                                <button class="btn-sub-cart">🛒 Thêm Giỏ</button>
+                                <button class="btn-main-buy">⚡ Mua Ngay</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card 3 -->
+                    <div class="product-card">
+                        <div class="card-badges">
+                            <span class="badge-sale">-15%</span>
+                        </div>
+                        <button class="wishlist-btn">🤍</button>
+                        <div class="prod-media">
+                            <img src="https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=500&h=600&fit=crop" alt="Quần tây xếp ly">
+                        </div>
+                        <div class="prod-details">
+                            <div class="prod-meta">
+                                <span class="prod-category">Quần Tây Nam</span>
+                                <span class="prod-rating">⭐ 4.8 (140)</span>
+                            </div>
+                            <h4 class="prod-title">Quần Tây Pleated Trousers Dáng Rộng Phong Cách Ý</h4>
+                            <div class="prod-price-line">
+                                <span class="price-current">520.000đ</span>
+                                <span class="price-old">620.000đ</span>
+                            </div>
+                            <div class="stock-indicator">
+                                <span class="pulse-point"></span>
+                                <span>Chỉ còn 4 chiếc</span>
+                            </div>
+                            <div class="card-actions">
+                                <button class="btn-sub-cart">🛒 Thêm Giỏ</button>
+                                <button class="btn-main-buy">⚡ Mua Ngay</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card 4 -->
+                    <div class="product-card">
+                        <div class="card-badges">
+                            <span class="badge-hot">🧥 LIMITED</span>
+                        </div>
+                        <button class="wishlist-btn">🤍</button>
+                        <div class="prod-media">
+                            <img src="https://images.unsplash.com/photo-1544441893-675973e31985?w=500&h=600&fit=crop" alt="Áo khoác Blazer">
+                        </div>
+                        <div class="prod-details">
+                            <div class="prod-meta">
+                                <span class="prod-category">Áo Khoác</span>
+                                <span class="prod-rating">⭐ 4.9 (68)</span>
+                            </div>
+                            <h4 class="prod-title">Áo Blazer Unstructured Form Mềm Nhẹ Lịch Lãm</h4>
+                            <div class="prod-price-line">
+                                <span class="price-current">890.000đ</span>
+                                <span class="price-old">1.150.000đ</span>
+                            </div>
+                            <div class="stock-indicator">
+                                <span class="pulse-point"></span>
+                                <span>Bộ sưu tập thủ công</span>
+                            </div>
+                            <div class="card-actions">
+                                <button class="btn-sub-cart">🛒 Thêm Giỏ</button>
+                                <button class="btn-main-buy">⚡ Mua Ngay</button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- 8. Voucher Ticket Demo -->
+            <div class="voucher-strip">
+                <div class="voucher-left">
+                    <span class="voucher-tag-pill">VOUCHER ĐỘC QUYỀN</span>
+                    <div>
+                        <span class="voucher-code-display">🎟️ ATELIER50K</span>
+                        <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Giảm 50.000đ cho đơn hàng thời trang đầu tiên từ 399.000đ</div>
+                    </div>
+                </div>
+                <button class="btn-copy-code">Sao Chép & Dùng Ngay</button>
+            </div>
+
+        </div>
+
+        <!-- BẢNG ĐỐI CHIẾU THÔNG SỐ DESIGN TOKENS KỸ THUẬT -->
+        <section class="design-tokens-section">
+            <div class="tokens-header">
+                <h2>Bảng Thông Số Kỹ Thuật (Design Tokens Audit)</h2>
+                <p>Các biến màu CSS sẽ được ánh xạ chuẩn xác vào <code>style.css</code> khi anh phê duyệt.</p>
+            </div>
+
+            <div class="swatches-grid" id="swatchesContainer">
+                <!-- Javascript will inject token cards matching active theme -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL DUYỆT BẢN VẼ -->
+    <div class="modal-overlay" id="approvalModal">
+        <div class="approval-modal">
+            <h3>🎨 Phê Duyệt Phương Án Thiết Kế</h3>
+            <p>
+                Anh đang chuẩn bị duyệt phương án màu: <br>
+                <b id="approvedThemeLabel" style="color: #4ade80; font-size: 15px;"></b>
+            </p>
+            <p>
+                Sau khi anh xác nhận phương án này trong hội thoại, tôi (trong vai trò UX/UI Designer kiêm Kỹ sư Front-end) sẽ trực tiếp cập nhật toàn bộ hệ thống biến CSS <code>style.css</code> để khách hàng trải nghiệm ngay lập tức.
+            </p>
+            <div class="approval-actions">
+                <button class="btn-modal-cancel" onclick="closeApprovalModal()">Quay lại xem thêm</button>
+                <button class="btn-modal-confirm" onclick="confirmApproval()">Xác Nhận Duyệt Phương Án Này</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const tokensData = {
+            'option-a': [
+                { name: 'Warm Linen Base', hex: '#F8F6F0', role: 'Nền tổng thể mềm mại, dịu mắt, gợi cảm giác sợi vải lanh thủ công' },
+                { name: 'Espresso Charcoal', hex: '#1C1917', role: 'Màu chữ chính & Nút bấm CTA đầm chắc, đậm chất thời trang cao cấp' },
+                { name: 'Terracotta Earth', hex: '#B84A39', role: 'Điểm nhấn Sale, Hot deal, Badges tự nhiên thay cho neon hồng gắt' },
+                { name: 'Brick Wine Red', hex: '#9E2A2B', role: 'Màu hiển thị giá bán, giữ mắt người xem tập trung vào giá trị' },
+                { name: 'Natural Sand Border', hex: '#E6E0D4', role: 'Đường kẻ viền thanh lịch như đường chỉ may' },
+                { name: 'Warm Amber', hex: '#C48B36', role: 'Màu voucher, ngôi sao đánh giá và cam kết thương hiệu' }
+            ],
+            'option-b': [
+                { name: 'Oatmeal Cream', hex: '#F5F4EF', role: 'Nền kem yến mạch phong cách tối giản Bắc Âu (Muji / Arket)' },
+                { name: 'Forest Charcoal', hex: '#273129', role: 'Màu than rêu xanh trầm mặc, tĩnh lặng và thanh tao' },
+                { name: 'Baked Clay', hex: '#BD593C', role: 'Màu đất sét nung tự nhiên, ấm áp và gần gũi' },
+                { name: 'Rust Brick', hex: '#A44327', role: 'Màu giá bán và huy hiệu ưu đãi' },
+                { name: 'Nordic Mist Border', hex: '#E0DED4', role: 'Đường viền mỏng sương mai' },
+                { name: 'Raw Honey', hex: '#B9813C', role: 'Điểm xuyết sao đánh giá & voucher' }
+            ],
+            'option-c': [
+                { name: 'Champagne Silk', hex: '#FAF9F6', role: 'Nền lụa ngà voi thanh khiết phong cách Haute Couture' },
+                { name: 'Onyx Black', hex: '#121212', role: 'Màu đen tuyền kinh điển, tôn vinh hình ảnh trang phục tối đa' },
+                { name: 'Couture Crimson', hex: '#A32222', role: 'Đỏ son nhung sang trọng làm điểm nhấn duy nhất' },
+                { name: 'Pure Onyx Price', hex: '#121212', role: 'Giá tiền in đen sắc nét chuẩn tạp chí Vogue' },
+                { name: 'Ivory Seam Border', hex: '#E5E2DB', role: 'Đường may chỉ ngà tinh tế' },
+                { name: 'Antique Gold', hex: '#B07D3B', role: 'Màu huy hiệu thương hiệu độc quyền' }
+            ],
+            'current': [
+                { name: 'Linen Background', hex: '#F7F5F0', role: 'Nền be lanh ấm' },
+                { name: 'Tailwind Blue (Cũ)', hex: '#2563EB', role: 'Xanh dương công nghệ (lệch tone thời trang, giống web SaaS)' },
+                { name: 'Neon Rose (Cũ)', hex: '#F43F5E', role: 'Hồng dạ quang (chói gắt, tạo cảm giác template mẫu AI)' },
+                { name: 'Crimson Price (Cũ)', hex: '#E11D48', role: 'Đỏ tươi dạ quang' },
+                { name: 'Tech Sky Border (Cũ)', hex: '#93C5FD', role: 'Viền xanh trời' },
+                { name: 'Vibrant Green (Cũ)', hex: '#10B981', role: 'Xanh ngọc IT' }
+            ]
+        };
+
+        function switchTheme(themeKey, btnElement) {
+            document.body.setAttribute('data-theme', themeKey);
+            
+            document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+            if (btnElement) btnElement.classList.add('active');
+
+            renderTokens(themeKey);
+        }
+
+        function renderTokens(themeKey) {
+            const list = tokensData[themeKey] || tokensData['option-a'];
+            const container = document.getElementById('swatchesContainer');
+            container.innerHTML = '';
+
+            list.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'swatch-card';
+                card.innerHTML = `
+                    <div class="swatch-color-box" style="background: ${item.hex};"></div>
+                    <div class="swatch-name">${item.name}</div>
+                    <div class="swatch-hex">${item.hex}</div>
+                    <div class="swatch-role">${item.role}</div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function openApprovalModal() {
+            const currentTheme = document.body.getAttribute('data-theme') || 'option-a';
+            const themeNames = {
+                'option-a': 'Phương Án A: Atelier Warm Linen & Espresso (Massimo Dutti / COS Style)',
+                'option-b': 'Phương Án B: Nordic Organic & Sage Earth (Muji / Arket Style)',
+                'option-c': 'Phương Án C: Haute Monotone & Champagne Silk (Vogue Style)',
+                'current': 'Giữ nguyên giao diện cũ'
+            };
+            document.getElementById('approvedThemeLabel').innerText = themeNames[currentTheme];
+            document.getElementById('approvalModal').classList.add('active');
+        }
+
+        function closeApprovalModal() {
+            document.getElementById('approvalModal').classList.remove('active');
+        }
+
+        function confirmApproval() {
+            const currentTheme = document.body.getAttribute('data-theme') || 'option-a';
+            alert('Tuyệt vời! Anh hãy quay lại khung chat với Antigravity và nhắn: "Tôi duyệt ' + currentTheme.toUpperCase() + '" để hệ thống áp dụng ngay vào web thật!');
+            closeApprovalModal();
+        }
+
+        // Khởi tạo hiển thị ban đầu
+        renderTokens('option-a');
+    </script>
+</body>
+</html>
