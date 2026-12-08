@@ -1,6 +1,9 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/../config.php';
+if (session_status() === PHP_SESSION_ACTIVE) {
+    session_write_close();
+}
 
 $action = $_GET['action'] ?? $_POST['action'] ?? 'calculate_route';
 
@@ -188,8 +191,52 @@ function get_predefined_vn_location($addr_lower) {
 
 // -------------------------------------------------------------
 // HÀM TÍNH KHOẢNG CÁCH ĐƯỜNG BỘ CHUẨN XÁC THEO LỘ TRÌNH XE CHẠY (DRIVING ROUTE)
+// Có cache file 24h + lock chống stampede khi nhiều user tra cứu cùng địa chỉ
 // -------------------------------------------------------------
 function get_accurate_road_distance($shop_lat, $shop_lng, $dest_address, $dest_lat = null, $dest_lng = null, $api_key = "") {
+    $cache_dir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'shop_quan_ao_ship_cache';
+    if (!is_dir($cache_dir)) {
+        @mkdir($cache_dir, 0777, true);
+    }
+    $norm_addr = mb_strtolower(trim((string)$dest_address), 'UTF-8');
+    $cache_key = md5($shop_lat . ',' . $shop_lng . '|' . $norm_addr . '|' . (string)$dest_lat . ',' . (string)$dest_lng . '|' . (!empty($api_key) ? '1' : '0'));
+    $cache_file = $cache_dir . DIRECTORY_SEPARATOR . $cache_key . '.json';
+    $cache_ttl = 86400; // 24 giờ
+
+    if (file_exists($cache_file) && (time() - @filemtime($cache_file)) < $cache_ttl) {
+        $cached = @json_decode((string)@file_get_contents($cache_file), true);
+        if (is_array($cached) && isset($cached['distance_km'])) {
+            return $cached;
+        }
+    }
+
+    // Khóa theo key để chỉ 1 request gọi API ngoài khi cache trống
+    $lock_file = $cache_dir . DIRECTORY_SEPARATOR . $cache_key . '.lock';
+    $lock_fp = @fopen($lock_file, 'c');
+    if ($lock_fp) {
+        @flock($lock_fp, LOCK_EX);
+        clearstatcache(true, $cache_file);
+        if (file_exists($cache_file) && (time() - @filemtime($cache_file)) < $cache_ttl) {
+            $cached = @json_decode((string)@file_get_contents($cache_file), true);
+            if (is_array($cached) && isset($cached['distance_km'])) {
+                @flock($lock_fp, LOCK_UN);
+                @fclose($lock_fp);
+                return $cached;
+            }
+        }
+    }
+
+    $res = compute_accurate_road_distance_uncached($shop_lat, $shop_lng, $dest_address, $dest_lat, $dest_lng, $api_key);
+    @file_put_contents($cache_file, json_encode($res, JSON_UNESCAPED_UNICODE), LOCK_EX);
+
+    if ($lock_fp) {
+        @flock($lock_fp, LOCK_UN);
+        @fclose($lock_fp);
+    }
+    return $res;
+}
+
+function compute_accurate_road_distance_uncached($shop_lat, $shop_lng, $dest_address, $dest_lat = null, $dest_lng = null, $api_key = "") {
     $result = [
         'distance_km'        => null,
         'duration_text'      => 'Đang cập nhật',

@@ -186,7 +186,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=<?= filemtime(__DIR__ . '/style.css') ?>">
     <style>
         .cart-wrapper { max-width: 1150px; margin: 30px auto; padding: 0 15px; }
         .cart-grid { display: grid; grid-template-columns: 1fr; gap: 25px; }
@@ -459,83 +459,95 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
         .qr-note-box { margin-top: 10px; background: #fefce8; border: 1px solid #fef08a; padding: 8px 10px; border-radius: 6px; font-size: 11.5px; color: #854d0e; line-height: 1.4; }
         .success-qr-card { background: #f0fdf4; border: 2px solid #22c55e; border-radius: 14px; padding: 20px; margin: 20px 0; text-align: center; }
     </style>
+    <link rel="stylesheet" href="shipping-ui.css?v=<?= filemtime(__DIR__ . '/shipping-ui.css') ?>">
 </head>
-<body>
+<body class="shipping-flow-page">
+<?php
+$shipping_header_active = 'checkout';
+require 'inc/shipping-header.php';
+?>
 
-<!-- Header -->
-<div class="header">
-    <a href="index.php" class="logo">👕 Thời Trang Online</a>
-    <div class="header-right">
-        <a href="order_tracking.php" style="color: var(--text-color); text-decoration: none; font-size: 14px; font-weight: 600;">🔍 Tra cứu đơn hàng</a>
-        <a href="index.php" style="color: var(--text-color); text-decoration: none; font-weight: 600;">← Tiếp tục mua sắm</a>
-    </div>
-</div>
-
-<!-- Navbar -->
-<div class="navbar">
-    <a href="index.php">Trang Chủ</a>
-    <a href="order_tracking.php">Tra Cứu Đơn Hàng</a>
-    <a href="consult.php">Đăng Ký Tư Vấn</a>
-    <a href="contact.php">Liên Hệ</a>
-</div>
-
-<div class="cart-wrapper">
+<main class="shipping-page shipping-checkout-wrapper">
     <?php if ($success_order_id): ?>
-        <div class="success-box">
-            <div class="success-icon">🎉</div>
-            <h2 style="color: #28a745; margin-bottom: 8px;">Đặt Hàng Thành Công!</h2>
-            <p style="font-size: 16px;">Mã đơn hàng của bạn là: <b style="color: #2563eb;">#<?= $success_order_id ?></b></p>
-            <p style="color: #666; margin: 8px 0 20px 0;">Phương thức thanh toán: <b><?= htmlspecialchars($success_order_payment) ?></b></p>
+        <section class="shipping-success-card">
+            <span class="shipping-success-mark"><?= get_icon('check', '', 24) ?></span>
+            <p class="shipping-page-eyebrow">ĐẶT HÀNG HOÀN TẤT</p>
+            <h1>Đặt hàng thành công</h1>
+            <p>Đơn hàng đã được ghi nhận. Hãy lưu mã đơn để tiện theo dõi.</p>
+            <div class="shipping-order-number">
+                <?= get_icon('package', '', 16) ?>
+                <span>Mã đơn #<?= (int)$success_order_id ?></span>
+            </div>
+            <p>Phương thức thanh toán: <strong><?= htmlspecialchars($success_order_payment, ENT_QUOTES, 'UTF-8') ?></strong></p>
 
             <?php if (strpos($success_order_payment, 'ngân hàng') !== false || strpos($success_order_payment, 'Chuyển khoản') !== false): ?>
-                <div class="success-qr-card">
-                    <h3 style="color:#15803d; margin-top:0; font-size:16px;">📱 QUÉT MÃ VIETQR ĐỂ HOÀN TẤT THANH TOÁN</h3>
-                    <p style="font-size:13px; color:#475569; margin: 4px 0 16px 0;">Mở ứng dụng ngân hàng bất kỳ để quét mã thanh toán cho đơn hàng <b>#<?= $success_order_id ?></b>:</p>
-                    
-                    <div style="display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:20px;">
-                        <div style="background:#fff; padding:10px; border-radius:12px; border:1.5px solid #86efac; box-shadow:0 4px 14px rgba(0,0,0,0.06);">
+                <div class="shipping-success-qr">
+                    <h2>Thanh toán qua mã VietQR</h2>
+                    <p>Mở ứng dụng ngân hàng để quét mã và kiểm tra thông tin chuyển khoản cho đơn hàng #<?= (int)$success_order_id ?>.</p>
+
+                    <div class="shipping-success-qr-content">
+                        <div>
                             <img src="https://img.vietqr.io/image/<?= $BANK_ID ?>-<?= $BANK_ACCOUNT ?>-compact2.png?amount=<?= intval($success_order_total) ?>&addInfo=DH<?= $success_order_id ?>&accountName=<?= urlencode($BANK_HOLDER) ?>" 
                                  alt="Mã VietQR thanh toán đơn hàng #<?= $success_order_id ?>" 
-                                 style="max-width:230px; height:auto; display:block; border-radius:8px;">
-                            <div style="font-size:11px; color:#15803d; font-weight:700; margin-top:6px;">Quét qua mọi App Ngân Hàng</div>
+                                 class="shipping-success-qr-image">
                         </div>
 
-                        <div style="text-align:left; max-width:320px; font-size:13.5px;">
-                            <div style="margin-bottom:8px;">🏦 <b>Ngân hàng:</b> <?= htmlspecialchars($BANK_NAME) ?></div>
-                            <div style="margin-bottom:8px;">💳 <b>Số tài khoản:</b> <span style="font-size:15px; font-weight:800; color:#2563eb;"><?= htmlspecialchars($BANK_ACCOUNT) ?></span> 
-                                <button type="button" class="btn-copy-chip" onclick="copyText('<?= htmlspecialchars($BANK_ACCOUNT) ?>', 'Số tài khoản')">📋 Sao chép</button>
+                        <div class="shipping-bank-details">
+                            <div>Ngân hàng: <strong><?= htmlspecialchars($BANK_NAME, ENT_QUOTES, 'UTF-8') ?></strong></div>
+                            <div>
+                                Số tài khoản:
+                                <strong><?= htmlspecialchars($BANK_ACCOUNT, ENT_QUOTES, 'UTF-8') ?></strong>
+                                <button type="button" class="btn-copy-chip" onclick="copyText('<?= htmlspecialchars($BANK_ACCOUNT, ENT_QUOTES, 'UTF-8') ?>', 'số tài khoản')">
+                                    <?= get_icon('copy', '', 13) ?><span>Sao chép</span>
+                                </button>
                             </div>
-                            <div style="margin-bottom:8px;">👤 <b>Chủ tài khoản:</b> <?= htmlspecialchars($BANK_HOLDER) ?></div>
-                            <div style="margin-bottom:8px;">💰 <b>Số tiền cần chuyển:</b> <span style="font-size:16px; font-weight:800; color:#e11d48;"><?= number_format($success_order_total, 0, ',', '.') ?> VNĐ</span></div>
-                            <div style="margin-bottom:12px;">📝 <b>Nội dung chuyển khoản:</b> <span style="font-weight:800; color:#059669; background:#dcfce7; padding:2px 8px; border-radius:4px;">DH<?= $success_order_id ?></span> 
-                                <button type="button" class="btn-copy-chip" onclick="copyText('DH<?= $success_order_id ?>', 'Nội dung chuyển khoản')">📋 Sao chép</button>
-                            </div>
-                            <div style="font-size:12px; color:#64748b; background:#fff; border:1px solid #e2e8f0; padding:8px 12px; border-radius:6px; line-height:1.4;">
-                                ⚡ Sau khi chuyển khoản thành công, shop sẽ xác nhận và lập tức đóng gói giao hàng cho bạn!
+                            <div>Chủ tài khoản: <strong><?= htmlspecialchars($BANK_HOLDER, ENT_QUOTES, 'UTF-8') ?></strong></div>
+                            <div>Số tiền: <strong><?= number_format($success_order_total, 0, ',', '.') ?> VNĐ</strong></div>
+                            <div>
+                                Nội dung chuyển khoản:
+                                <strong>DH<?= (int)$success_order_id ?></strong>
+                                <button type="button" class="btn-copy-chip" onclick="copyText('DH<?= (int)$success_order_id ?>', 'nội dung chuyển khoản')">
+                                    <?= get_icon('copy', '', 13) ?><span>Sao chép</span>
+                                </button>
                             </div>
                         </div>
                     </div>
                 </div>
             <?php else: ?>
-                <p style="color: #666; margin: 15px 0 25px 0;">Cửa hàng sẽ liên hệ xác nhận và giao hàng thu tiền tận nơi cho bạn.</p>
+                <p>Cửa hàng sẽ liên hệ để xác nhận thông tin giao hàng và thanh toán khi nhận hàng.</p>
             <?php endif; ?>
 
-            <div style="display:flex; justify-content:center; gap:12px; margin-top:20px;">
-                <a href="order_tracking.php?q=<?= $success_order_id ?>" class="btn" style="background:#0078d4; color:#fff; padding:10px 20px;">Theo Dõi Đơn Hàng</a>
-                <a href="index.php" class="btn btn-buy" style="padding: 10px 20px;">Tiếp Tục Mua Sắm</a>
+            <div class="shipping-success-actions">
+                <a class="primary" href="order_tracking.php?q=<?= (int)$success_order_id ?>">
+                    <?= get_icon('package', '', 16) ?><span>Theo dõi đơn hàng</span>
+                </a>
+                <a href="index.php"><span>Tiếp tục mua sắm</span></a>
             </div>
-        </div>
+        </section>
     <?php elseif (empty($_SESSION['cart'])): ?>
-        <div class="empty-cart-view">
-            <div style="font-size: 50px; margin-bottom: 15px;">🛒</div>
-            <h3>Giỏ hàng của bạn đang trống!</h3>
-            <p style="color: #666; margin: 10px 0 20px 0;">Hãy lựa chọn cho mình những bộ trang phục ưng ý nhất tại cửa hàng.</p>
-            <a href="index.php" class="btn btn-buy" style="display:inline-block; padding: 10px 25px;">Khám Phá Sản Phẩm Ngay</a>
-        </div>
+        <section class="shipping-empty-card">
+            <span class="shipping-success-mark"><?= get_icon('shopping-bag', '', 24) ?></span>
+            <p class="shipping-page-eyebrow">GIỎ HÀNG</p>
+            <h1>Chưa có sản phẩm</h1>
+            <p>Thêm sản phẩm vào giỏ để tiếp tục đến bước giao hàng và thanh toán.</p>
+            <a href="index.php" class="btn-buy">Khám phá sản phẩm</a>
+        </section>
     <?php else: ?>
+        <section class="shipping-page-intro" aria-labelledby="checkout-title">
+            <div>
+                <p class="shipping-page-eyebrow">THANH TOÁN</p>
+                <h1 id="checkout-title">Giao hàng &amp; thanh toán</h1>
+                <p>Kiểm tra sản phẩm, nhập thông tin nhận hàng và chọn phương thức thanh toán.</p>
+            </div>
+            <ol class="shipping-step-list" aria-label="Các bước đặt hàng">
+                <li><span class="shipping-step-number">1</span>Giỏ hàng</li>
+                <li class="active" aria-current="step"><span class="shipping-step-number">2</span>Giao hàng</li>
+                <li><span class="shipping-step-number">3</span>Xác nhận</li>
+            </ol>
+        </section>
 
         <?php if ($error_checkout): ?>
-            <div style="background:#f8d7da; color:#721c24; padding:12px; border-radius:6px; margin-bottom:20px; font-weight:bold;">
+            <div class="shipping-error-message" role="alert">
                 <?= htmlspecialchars($error_checkout) ?>
             </div>
         <?php endif; ?>
@@ -548,138 +560,115 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
                     <a href="cart.php?action=clear" onclick="return confirm('Bạn có chắc muốn xóa tất cả sản phẩm trong giỏ?')" style="font-size:12px; color:#dc3545; text-decoration:none;">Xóa tất cả</a>
                 </div>
 
-                <table class="cart-table">
-                    <thead>
-                        <tr>
-                            <th>Sản phẩm</th>
-                            <th>Đơn giá</th>
-                            <th>Số lượng</th>
-                            <th>Thành tiền</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($_SESSION['cart'] as $k => $item): 
-                            $line_total = $item['price'] * $item['quantity'];
-                        ?>
-                        <tr>
-                            <td>
-                                <div class="prod-cell">
-                                    <img src="<?= htmlspecialchars($item['image']) ?>" onerror="this.src='https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=80&h=80&fit=crop'">
-                                    <div>
-                                        <b><?= htmlspecialchars($item['name']) ?></b>
-                                        <div style="font-size:12px; color:#777; margin-top:3px;">
-                                            Size: <b><?= htmlspecialchars($item['size']) ?></b> | Màu: <b><?= htmlspecialchars($item['color']) ?></b>
+                <div class="cart-items-table-wrap">
+                    <table class="cart-table">
+                        <thead>
+                            <tr>
+                                <th>Sản phẩm</th>
+                                <th>Đơn giá</th>
+                                <th>Số lượng</th>
+                                <th>Thành tiền</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($_SESSION['cart'] as $k => $item):
+                                $line_total = $item['price'] * $item['quantity'];
+                            ?>
+                            <tr>
+                                <td data-label="Sản phẩm">
+                                    <div class="prod-cell">
+                                        <img src="<?= htmlspecialchars($item['image']) ?>" onerror="this.src='https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=80&h=80&fit=crop'">
+                                        <div>
+                                            <b><?= htmlspecialchars($item['name']) ?></b>
+                                            <div style="font-size:12px; color:#777; margin-top:3px;">
+                                                Size: <b><?= htmlspecialchars($item['size']) ?></b> | Màu: <b><?= htmlspecialchars($item['color']) ?></b>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                            </td>
-                            <td><?= number_format($item['price'], 0, ',', '.') ?>đ</td>
-                            <td>
-                                <div class="qty-control">
-                                    <a href="cart.php?action=update&key=<?= urlencode($k) ?>&change=-1" class="qty-btn">-</a>
-                                    <span class="qty-val"><?= $item['quantity'] ?></span>
-                                    <a href="cart.php?action=update&key=<?= urlencode($k) ?>&change=1" class="qty-btn">+</a>
-                                </div>
-                            </td>
-                            <td style="font-weight:bold; color:#d9534f;"><?= number_format($line_total, 0, ',', '.') ?>đ</td>
-                            <td>
-                                <a href="cart.php?action=delete&key=<?= urlencode($k) ?>" class="btn-del-item" title="Xóa">✕</a>
-                            </td>
-                        </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
+                                </td>
+                                <td data-label="Đơn giá"><?= number_format($item['price'], 0, ',', '.') ?>đ</td>
+                                <td data-label="Số lượng">
+                                    <div class="qty-control">
+                                        <a href="cart.php?action=update&key=<?= urlencode($k) ?>&change=-1" class="qty-btn" aria-label="Giảm số lượng">-</a>
+                                        <span class="qty-val"><?= $item['quantity'] ?></span>
+                                        <a href="cart.php?action=update&key=<?= urlencode($k) ?>&change=1" class="qty-btn" aria-label="Tăng số lượng">+</a>
+                                    </div>
+                                </td>
+                                <td data-label="Thành tiền" style="font-weight:bold; color:#d9534f;"><?= number_format($line_total, 0, ',', '.') ?>đ</td>
+                                <td data-label="Thao tác">
+                                    <a href="cart.php?action=delete&key=<?= urlencode($k) ?>" class="btn-del-item" title="Xóa" aria-label="Xóa sản phẩm"><?= get_icon('x', '', 16) ?></a>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
             <!-- Cột phải: Thông tin giao hàng & API Giao hàng & Voucher -->
             <div class="cart-box">
-                <h3>Thông Tin Giao Hàng & Thanh Toán</h3>
+                <h3>Thông tin giao hàng</h3>
+                <p class="shipping-panel-description">Nhập địa chỉ nhận hàng để xem ước tính phí và thời gian giao.</p>
 
                 <form method="POST" id="checkoutForm">
-                    <input type="hidden" name="shipping_fee" id="shippingFeeInput" value="20000">
+                    <input type="hidden" name="shipping_fee" id="shippingFeeInput" value="0">
                     <input type="hidden" name="discount_applied" id="discountInput" value="0">
 
                     <div class="form-group">
-                        <label>Họ và tên người nhận (*):</label>
-                        <input type="text" name="fullname" required placeholder="Ví dụ: Nguyễn Văn An">
+                        <label for="customerFullname">Họ tên người nhận *</label>
+                        <input type="text" name="fullname" id="customerFullname" autocomplete="name" required placeholder="Tên người nhận">
                     </div>
 
                     <div class="form-group">
-                        <label>Số điện thoại liên hệ (*):</label>
-                        <input type="tel" name="phone" id="customerPhone" oninput="updateVietQRCode()" required placeholder="Ví dụ: 0988123456">
-                    </div>
-
-                    <!-- API GIAO HÀNG: Chọn Tỉnh/Thành & Đơn vị vận chuyển -->
-                    <div class="form-group">
-                        <label>Tỉnh / Thành phố nhận hàng (*):</label>
-                        <select id="provinceSelect" onchange="onProvinceChange()">
-                            <option value="HN" selected>Hà Nội (Giao trong 24h)</option>
-                            <option value="HP">Hải Phòng</option>
-                            <option value="BN">Bắc Ninh</option>
-                            <option value="QN">Quảng Ninh</option>
-                            <option value="DN">Đà Nẵng</option>
-                            <option value="HUE">Thừa Thiên Huế</option>
-                            <option value="HCM">TP. Hồ Chí Minh</option>
-                            <option value="BD">Bình Dương</option>
-                            <option value="DNI">Đồng Nai</option>
-                            <option value="CT">Cần Thơ</option>
-                            <option value="OTHER">Các Tỉnh/Thành Phố Khác</option>
-                        </select>
+                        <label for="customerPhone">Số điện thoại *</label>
+                        <input type="tel" name="phone" id="customerPhone" autocomplete="tel" inputmode="tel" oninput="updateVietQRCode()" required placeholder="Số điện thoại liên hệ">
                     </div>
 
                     <div class="form-group">
-                        <label style="font-weight:700; color:var(--text-color);">Đơn vị vận chuyển linh hoạt:</label>
+                        <label>Hình thức giao hàng</label>
                         <input type="hidden" name="carrier" id="carrierSelect" value="ghn">
                         
                         <div class="carrier-cards-grid">
-                            <div class="carrier-card active" data-carrier="ghn" onclick="selectCarrier('ghn')">
-                                <div class="carrier-card-top">
-                                    <span class="carrier-badge-tag">GIAO 24H</span>
+                            <button type="button" class="carrier-card active" data-carrier="ghn" aria-pressed="true" onclick="selectCarrier('ghn')">
+                                <span class="carrier-card-top">
+                                    <span class="carrier-badge-tag">NHANH</span>
                                     <span class="carrier-radio-dot"><span class="carrier-radio-dot-inner"></span></span>
-                                </div>
-                                <div>
-                                    <div class="carrier-name-title">Giao Hàng Nhanh (GHN)</div>
-                                    <div class="carrier-sub-desc">Mạng lưới bưu cục phủ khắp xã phường, giao nhanh trong ngày</div>
-                                </div>
-                                <div class="carrier-fee-preview" id="feePreview_ghn">Đang tính...</div>
-                            </div>
+                                </span>
+                                <span class="carrier-name-title">Giao Hàng Nhanh (GHN)</span>
+                                <span class="carrier-sub-desc">Ước tính theo địa chỉ nhận hàng</span>
+                                <span class="carrier-fee-preview" id="feePreview_ghn">Chưa tính</span>
+                            </button>
 
-                            <div class="carrier-card" data-carrier="ghtk" onclick="selectCarrier('ghtk')">
-                                <div class="carrier-card-top">
+                            <button type="button" class="carrier-card" data-carrier="ghtk" aria-pressed="false" onclick="selectCarrier('ghtk')">
+                                <span class="carrier-card-top">
                                     <span class="carrier-badge-tag">TIẾT KIỆM</span>
                                     <span class="carrier-radio-dot"><span class="carrier-radio-dot-inner"></span></span>
-                                </div>
-                                <div>
-                                    <div class="carrier-name-title">GHTK Tiết Kiệm</div>
-                                    <div class="carrier-sub-desc">Giao Hàng Tiết Kiệm tối ưu chi phí cho kiện hàng thời trang</div>
-                                </div>
-                                <div class="carrier-fee-preview" id="feePreview_ghtk">Đang tính...</div>
-                            </div>
+                                </span>
+                                <span class="carrier-name-title">GHTK Tiết Kiệm</span>
+                                <span class="carrier-sub-desc">Mức phí dự kiến thấp hơn</span>
+                                <span class="carrier-fee-preview" id="feePreview_ghtk">Chưa tính</span>
+                            </button>
 
-                            <div class="carrier-card" data-carrier="viettel" onclick="selectCarrier('viettel')">
-                                <div class="carrier-card-top">
-                                    <span class="carrier-badge-tag">AN TOÀN</span>
+                            <button type="button" class="carrier-card" data-carrier="viettel" aria-pressed="false" onclick="selectCarrier('viettel')">
+                                <span class="carrier-card-top">
+                                    <span class="carrier-badge-tag">TIÊU CHUẨN</span>
                                     <span class="carrier-radio-dot"><span class="carrier-radio-dot-inner"></span></span>
-                                </div>
-                                <div>
-                                    <div class="carrier-name-title">Viettel Post</div>
-                                    <div class="carrier-sub-desc">Bưu chính Viettel quân đội an toàn, bảo hiểm hàng hóa 100%</div>
-                                </div>
-                                <div class="carrier-fee-preview" id="feePreview_viettel">Đang tính...</div>
-                            </div>
+                                </span>
+                                <span class="carrier-name-title">Viettel Post</span>
+                                <span class="carrier-sub-desc">Ước tính theo địa chỉ nhận hàng</span>
+                                <span class="carrier-fee-preview" id="feePreview_viettel">Chưa tính</span>
+                            </button>
 
-                            <div class="carrier-card" data-carrier="express" onclick="selectCarrier('express')">
-                                <div class="carrier-card-top">
-                                    <span class="carrier-badge-tag" style="background:#fee2e2; color:#ef4444;">1 - 3 GIỜ</span>
+                            <button type="button" class="carrier-card" data-carrier="express" aria-pressed="false" onclick="selectCarrier('express')">
+                                <span class="carrier-card-top">
+                                    <span class="carrier-badge-tag">HỎA TỐC</span>
                                     <span class="carrier-radio-dot"><span class="carrier-radio-dot-inner"></span></span>
-                                </div>
-                                <div>
-                                    <div class="carrier-name-title">Hỏa Tốc Giao Liền</div>
-                                    <div class="carrier-sub-desc">Shipper giao ngay trong 1-3 giờ (nội thành & lân cận)</div>
-                                </div>
-                                <div class="carrier-fee-preview" id="feePreview_express">Đang tính...</div>
-                            </div>
+                                </span>
+                                <span class="carrier-name-title">Hỏa tốc</span>
+                                <span class="carrier-sub-desc">Có phụ phí theo lựa chọn này</span>
+                                <span class="carrier-fee-preview" id="feePreview_express">Chưa tính</span>
+                            </button>
                         </div>
                     </div>
 
@@ -690,71 +679,64 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
                             <span class="s-service-tag" id="carrierServiceTag">Chuyển Phát Nhanh Tiêu Chuẩn</span>
                         </div>
                         <div class="s-delivery-estimate">
-                            <span>Thời gian dự kiến:</span>
-                            <b id="deliveryTimeText">Giao trong 24 giờ</b>
+                            <span>Thời gian ước tính:</span>
+                            <b id="deliveryTimeText">Chưa có địa chỉ nhận hàng</b>
                         </div>
-                        <div class="s-perks-list" id="carrierPerksList">
-                            <div class="s-perk-item">✓ Cho phép kiểm tra hàng (Đồng kiểm) trước khi thanh toán</div>
-                            <div class="s-perk-item">✓ Hỗ trợ đổi size tận nhà trong 7 ngày miễn phí</div>
-                            <div class="s-perk-item">✓ Bưu tá liên hệ trước qua số điện thoại khi giao hàng</div>
-                        </div>
+                        <p class="shipping-quote-feedback" id="shippingQuoteFeedback" role="status" aria-live="polite">
+                            Nhập địa chỉ nhận hàng để xem ước tính phí và thời gian giao.
+                        </p>
+                        <p class="s-perks-list" id="carrierPerksList">Phí và thời gian giao hàng chỉ mang tính ước tính.</p>
                     </div>
 
                     <div class="form-group" style="margin-top:15px;">
-                        <label>Địa chỉ nhận hàng cụ thể (*):</label>
-                        <textarea name="address" id="customerAddress" rows="2" required placeholder="Số nhà, tên đường, phường/xã, quận/huyện...">Số 14D Đồng Chầm, Sóc Sơn, Hà Nội</textarea>
+                        <label for="customerAddress">Địa chỉ nhận hàng (*):</label>
+                        <input type="text" name="address" id="customerAddress" autocomplete="street-address" required placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành">
                     </div>
 
                     <!-- BẢN ĐỒ GOOGLE MAPS & TUYẾN ĐƯỜNG VẬN CHUYỂN -->
-                    <div class="map-route-wrapper" id="mapRouteWrapper">
+                    <div class="map-route-wrapper" id="mapRouteWrapper" hidden>
                         <div id="shippingMap"></div>
                         <div class="route-info-card">
                             <div>
                                 <div class="route-stat">
-                                    <span>📍</span>
-                                    <span>Kho xuất hàng: <b><?= htmlspecialchars($SHOP_FIXED_ADDRESS) ?></b></span>
+                                    <?= get_icon('package', '', 15) ?>
+                                    <span>Điểm gửi: <b><?= htmlspecialchars($SHOP_FIXED_ADDRESS) ?></b></span>
                                 </div>
                                 <div class="route-stat" style="margin-top:4px;">
-                                    <span>🎯</span>
-                                    <span>Giao đến: <b id="routeDestText">Số 14D Đồng Chầm, Sóc Sơn, Hà Nội</b></span>
+                                    <?= get_icon('truck', '', 15) ?>
+                                    <span>Điểm nhận: <b id="routeDestText">Chưa nhập địa chỉ</b></span>
                                 </div>
                             </div>
                             <div style="text-align: right;">
                                 <div class="route-stat" style="justify-content: flex-end;">
                                     <span>Khoảng cách:</span>
-                                    <span class="route-stat-val" id="routeDistanceKm">0 km</span>
+                                    <span class="route-stat-val" id="routeDistanceKm">—</span>
                                 </div>
-                                <div class="shop-fixed-tag" id="routeDurationText">Thời gian di chuyển: Đang tính...</div>
-                                <div style="font-size: 11px; color: #0284c7; font-weight: 600; margin-top: 3px;" id="routeMethodBadge">🛣️ Đoạn đường xe chạy thực tế (Driving Route)</div>
+                                <div class="shop-fixed-tag" id="routeDurationText">Nhập địa chỉ để ước tính lộ trình</div>
+                                <div class="route-method-badge" id="routeMethodBadge">Lộ trình ước tính</div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- KHO VOUCHER KHUNG GIỜ VÀNG & THEO NGÀY -->
-                    <div class="voucher-wallet-container">
-                        <div class="voucher-wallet-header">
-                            <div style="display:flex; align-items:center; gap:8px;">
-                                <span>⚡ KHO VOUCHER ƯU ĐÃI</span>
-                                <span style="font-size: 11.5px; color: #b45309; font-weight: 600;">🕒 Giờ: <span id="currentWalletTime">--:--</span></span>
+                    <div class="form-group">
+                        <label>Voucher và mã giảm giá</label>
+                        <div class="checkout-voucher-picker">
+                            <div class="checkout-voucher-copy">
+                                <strong>Chọn ưu đãi cho đơn hàng</strong>
+                                <p id="couponMsg" class="coupon-msg" role="status" aria-live="polite">Xem các mã hiện có và điều kiện áp dụng.</p>
                             </div>
-                            <button type="button" class="btn-open-vault-pill" onclick="openVoucherVaultModal()" style="display:inline-flex; align-items:center; gap:5px; background:#eff6ff; color:#2563eb; border:1px solid #bfdbfe; padding:4px 10px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer;">
-                                <?= get_icon('ticket', '', 13) ?>
-                                <span>Xem Kho Voucher</span>
+                            <button type="button" class="btn-open-vault-pill" onclick="openVoucherVaultModal()" aria-haspopup="dialog" aria-controls="voucherVaultOverlay">
+                                <?= get_icon('ticket', '', 15) ?>
+                                <span>Chọn voucher</span>
                             </button>
                         </div>
-                        <div class="voucher-cards-list" id="voucherCardsList">
-                            <div style="font-size:12px; color:var(--text-muted); grid-column:1/-1;">Đang tải danh sách voucher...</div>
+                        <div class="manual-coupon-entry">
+                            <label for="couponCodeInput">Hoặc nhập mã</label>
+                            <div class="coupon-box">
+                                <input type="text" id="couponCodeInput" placeholder="Nhập mã giảm giá">
+                                <button type="button" class="btn-coupon" onclick="applyCoupon()">Áp dụng</button>
+                            </div>
                         </div>
-                    </div>
-
-                    <!-- MÃ GIẢM GIÁ (COUPON API) -->
-                    <div class="form-group">
-                        <label>Mã giảm giá (Voucher):</label>
-                        <div class="coupon-box">
-                            <input type="text" id="couponCodeInput" placeholder="Ví dụ: CHAOBAN, VIP50K, NIGHTSALE...">
-                            <button type="button" class="btn-coupon" onclick="applyCoupon()">Áp Dụng</button>
-                        </div>
-                        <div id="couponMsg" class="coupon-msg">💡 Chọn voucher trong kho phía trên hoặc nhập trực tiếp mã ưu đãi.</div>
                     </div>
 
                     <div class="form-group">
@@ -763,10 +745,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
                             <label class="payment-option-card active" id="payOptCOD">
                                 <input type="radio" name="payment_method" value="Thanh toán khi nhận hàng (COD)" checked onchange="togglePaymentMethod('COD')">
                                 <div class="pay-card-content">
-                                    <span class="pay-card-icon">💵</span>
+                                    <span class="pay-card-icon">COD</span>
                                     <div>
                                         <div class="pay-card-title">Thanh toán khi nhận hàng (COD)</div>
-                                        <div class="pay-card-desc">Thanh toán tiền mặt cho nhân viên giao hàng khi nhận và kiểm tra kiện hàng</div>
+                                        <div class="pay-card-desc">Thanh toán khi nhận kiện hàng</div>
                                     </div>
                                 </div>
                             </label>
@@ -774,10 +756,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
                             <label class="payment-option-card" id="payOptBank">
                                 <input type="radio" name="payment_method" value="Chuyển khoản ngân hàng" onchange="togglePaymentMethod('BANK')">
                                 <div class="pay-card-content">
-                                    <span class="pay-card-icon">📱</span>
+                                    <span class="pay-card-icon">QR</span>
                                     <div>
-                                        <div class="pay-card-title">Chuyển khoản qua Mã VietQR / Ngân Hàng 24/7</div>
-                                        <div class="pay-card-desc">Quét mã QR tự động điền số tiền và nội dung qua bất kỳ App ngân hàng nào (MB, VCB, MoMo...)</div>
+                                        <div class="pay-card-title">Chuyển khoản qua VietQR</div>
+                                        <div class="pay-card-desc">Quét mã để điền thông tin chuyển khoản</div>
                                     </div>
                                 </div>
                             </label>
@@ -788,15 +770,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
                     <div class="bank-qr-box" id="bankQRSection" style="display: none;">
                         <div class="qr-box-header">
                             <div class="qr-box-title">
-                                <span>⚡ QUÉT MÃ VIETQR ĐỂ THANH TOÁN TỰ ĐỘNG</span>
+                                <span>Thanh toán qua VietQR</span>
                             </div>
-                            <span class="qr-badge-live">Tự Động Cập Nhật Tiền & Nội Dung</span>
+                            <span class="qr-badge-live">Thông tin chuyển khoản cập nhật theo đơn</span>
                         </div>
 
                         <div class="qr-box-body">
                             <div class="qr-image-wrapper">
                                 <img id="vietQrImg" src="" alt="Mã VietQR Thanh Toán" class="qr-image">
-                                <div class="qr-scan-guide">📱 Mở app Ngân hàng / MoMo quét mã QR trên</div>
+                                <div class="qr-scan-guide">Mở ứng dụng ngân hàng và quét mã QR</div>
                             </div>
 
                             <div class="bank-info-details">
@@ -807,8 +789,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
                                 <div class="bank-info-row">
                                     <span class="b-label">Số tài khoản:</span>
                                     <div class="b-val-copy">
-                                        <b id="qrBankAcc" style="color: #2563eb; font-size: 15px;"><?= htmlspecialchars($BANK_ACCOUNT) ?></b>
-                                        <button type="button" class="btn-copy-chip" onclick="copyText('<?= htmlspecialchars($BANK_ACCOUNT) ?>', 'Số tài khoản')">📋 Sao chép</button>
+                                        <b id="qrBankAcc"><?= htmlspecialchars($BANK_ACCOUNT) ?></b>
+                                        <button type="button" class="btn-copy-chip" onclick="copyText('<?= htmlspecialchars($BANK_ACCOUNT) ?>', 'Số tài khoản')"><?= get_icon('copy', '', 13) ?><span>Sao chép</span></button>
                                     </div>
                                 </div>
                                 <div class="bank-info-row">
@@ -818,20 +800,20 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
                                 <div class="bank-info-row">
                                     <span class="b-label">Số tiền cần chuyển:</span>
                                     <div class="b-val-copy">
-                                        <b id="qrAmountDisplay" style="color: #e11d48; font-size: 15px;">0 VNĐ</b>
-                                        <button type="button" class="btn-copy-chip" onclick="copyCurrentAmount()">📋 Sao chép</button>
+                                        <b id="qrAmountDisplay">0 VNĐ</b>
+                                        <button type="button" class="btn-copy-chip" onclick="copyCurrentAmount()"><?= get_icon('copy', '', 13) ?><span>Sao chép</span></button>
                                     </div>
                                 </div>
                                 <div class="bank-info-row">
                                     <span class="b-label">Nội dung chuyển khoản:</span>
                                     <div class="b-val-copy">
-                                        <b id="qrContentDisplay" style="color: #059669; background:#dcfce7; padding:2px 6px; border-radius:4px;">THANHTOAN OUTFIT</b>
-                                        <button type="button" class="btn-copy-chip" onclick="copyCurrentContent()">📋 Sao chép</button>
+                                        <b id="qrContentDisplay">THANHTOAN OUTFIT</b>
+                                        <button type="button" class="btn-copy-chip" onclick="copyCurrentContent()"><?= get_icon('copy', '', 13) ?><span>Sao chép</span></button>
                                     </div>
                                 </div>
 
                                 <div class="qr-note-box">
-                                    💡 <b>Lưu ý:</b> Khi quét mã, ứng dụng ngân hàng sẽ tự động điền sẵn STK, số tiền và nội dung. Sau khi quét thanh toán, bạn nhấn nút <b>"XÁC NHẬN THANH TOÁN & ĐẶT HÀNG"</b> bên dưới để hoàn tất.
+                                    <b>Lưu ý:</b> Kiểm tra số tiền và nội dung chuyển khoản trước khi xác nhận đặt hàng.
                                 </div>
                             </div>
                         </div>
@@ -845,7 +827,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
                         </div>
                         <div class="bill-row">
                             <span>Phí vận chuyển:</span>
-                            <span id="shippingDisplay">20.000 VNĐ</span>
+                            <span id="shippingDisplay">Nhập địa chỉ để tính</span>
                         </div>
                         <div class="bill-row discount-row" id="discountRow">
                             <span>Giảm giá Voucher:</span>
@@ -853,17 +835,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
                         </div>
                         <div class="bill-row total">
                             <span>Tổng thanh toán:</span>
-                            <span id="finalTotalDisplay"><?= number_format($product_total + 20000, 0, ',', '.') ?> VNĐ</span>
+                            <span id="finalTotalDisplay"><?= number_format($product_total, 0, ',', '.') ?> VNĐ</span>
                         </div>
                     </div>
 
-                    <button type="submit" name="checkout" class="btn-checkout">XÁC NHẬN THANH TOÁN & ĐẶT HÀNG</button>
+                    <button type="submit" name="checkout" class="btn-checkout">Xác nhận đặt hàng</button>
                 </form>
             </div>
         </div>
 
     <?php endif; ?>
-</div>
+</main>
 
 <script src="cart.js"></script>
 <script>
@@ -878,9 +860,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
     const BANK_ACCOUNT = <?= json_encode($BANK_ACCOUNT) ?>;
     const BANK_HOLDER = <?= json_encode($BANK_HOLDER) ?>;
 
-    let currentShippingFee = 20000;
+    let currentShippingFee = 0;
     let currentDiscount = 0;
     let currentDistanceKm = 0;
+    let shippingQuoteReady = false;
+    let shippingQuoteRequestId = 0;
     let map = null;
     let directionsService = null;
     let directionsRenderer = null;
@@ -945,22 +929,60 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
         initFallbackMap();
     }
 
-    // Tính toán lộ trình và khoảng cách thực tế từ Shop cố định đến người nhận (Đường bộ)
+    function setShippingQuoteFeedback(state, message) {
+        const feedback = document.getElementById('shippingQuoteFeedback');
+        if (feedback) {
+            feedback.dataset.state = state;
+            feedback.textContent = message;
+        }
+    }
+
     function calculateMapRoute(destAddress) {
-        if (!destAddress || destAddress.trim() === '') {
-            destAddress = SHOP_ADDRESS;
+        const address = (destAddress || '').trim();
+        const mapWrapper = document.getElementById('mapRouteWrapper');
+        const destTextEl = document.getElementById('routeDestText');
+
+        if (address.length < 5) {
+            shippingQuoteRequestId += 1;
+            shippingQuoteReady = false;
+            currentDistanceKm = 0;
+            currentShippingFee = 0;
+            document.getElementById('shippingFeeInput').value = '0';
+            document.getElementById('shippingDisplay').textContent = 'Nhập địa chỉ để tính';
+            document.getElementById('deliveryTimeText').textContent = 'Chưa có địa chỉ nhận hàng';
+            document.getElementById('routeDistanceKm').textContent = '—';
+            document.getElementById('routeDurationText').textContent = 'Nhập địa chỉ để ước tính lộ trình';
+            if (destTextEl) destTextEl.textContent = 'Chưa nhập địa chỉ';
+            if (mapWrapper) mapWrapper.hidden = true;
+            setShippingQuoteFeedback('idle', 'Nhập địa chỉ nhận hàng để xem ước tính phí và thời gian giao.');
+            ['ghn', 'ghtk', 'viettel', 'express'].forEach(code => {
+                const feeEl = document.getElementById('feePreview_' + code);
+                if (feeEl) feeEl.textContent = 'Chưa tính';
+            });
+            recalcFinalTotal();
+            return;
         }
 
-        const destTextEl = document.getElementById('routeDestText');
-        if (destTextEl) destTextEl.innerText = destAddress;
+        const requestId = ++shippingQuoteRequestId;
+        shippingQuoteReady = false;
+        currentShippingFee = 0;
+        document.getElementById('shippingFeeInput').value = '0';
+        document.getElementById('shippingDisplay').textContent = 'Đang tính...';
+        document.getElementById('routeDistanceKm').textContent = '—';
+        if (mapWrapper) mapWrapper.hidden = false;
+        if (destTextEl) destTextEl.textContent = address;
+        setShippingQuoteFeedback('loading', 'Đang ước tính phí và thời gian giao hàng…');
+        recalcFinalTotal();
+        if (map && window.google && google.maps) google.maps.event.trigger(map, 'resize');
 
         // Nếu Google Maps Directions Service có sẵn trên client
         if (directionsService && directionsRenderer) {
             directionsService.route({
                 origin: SHOP_ADDRESS,
-                destination: destAddress,
+                destination: address,
                 travelMode: google.maps.TravelMode.DRIVING
             }, function(result, status) {
+                if (requestId !== shippingQuoteRequestId) return;
                 if (status === google.maps.DirectionsStatus.OK) {
                     directionsRenderer.setDirections(result);
                     const leg = result.routes[0].legs[0];
@@ -972,108 +994,62 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
                     document.getElementById('routeDurationText').innerText = 'Thời gian di chuyển: ' + durText;
                     
                     const methodBadge = document.getElementById('routeMethodBadge');
-                    if (methodBadge) methodBadge.innerText = '🛣️ Google Maps Directions (Đường bộ xe chạy)';
+                    if (methodBadge) methodBadge.textContent = 'Tuyến đường ước tính từ Google Maps';
 
-                    applyDistanceShippingFee(distKm);
+                    applyDistanceShippingFee(distKm, requestId);
                 } else {
-                    // Dự phòng gọi API tính đường bộ backend
-                    fetchRoadDistanceAPI(destAddress);
+                    fetchRoadDistanceAPI(address, requestId);
                 }
             });
         } else {
-            // Gọi API tính toán đường bộ chuẩn xác từ máy chủ
-            fetchRoadDistanceAPI(destAddress);
+            fetchRoadDistanceAPI(address, requestId);
         }
     }
 
-    // --- METADATA ĐƠN VỊ VẬN CHUYỂN LINH HOẠT ---
     const CARRIER_METADATA = {
         ghn: {
             name: 'Giao Hàng Nhanh (GHN Express)',
-            serviceTag: 'Chuyển Phát Nhanh Tiêu Chuẩn',
-            defaultTime: 'Giao trong 24 giờ (Ngày mai)',
-            perks: [
-                'Cho phép kiểm tra hàng (Đồng kiểm) trước khi thanh toán',
-                'Hỗ trợ đổi size tận nhà trong 7 ngày miễn phí nếu không vừa',
-                'Bưu tá liên hệ trước qua điện thoại khi bắt đầu phát hàng'
-            ]
+            serviceTag: 'Ước tính theo địa chỉ'
         },
         ghtk: {
             name: 'Giao Hàng Tiết Kiệm (GHTK)',
-            serviceTag: 'Dịch Vụ Tiết Kiệm Đường Bộ',
-            defaultTime: 'Giao sau 1 - 2 ngày làm việc',
-            perks: [
-                'Cước phí tối ưu và tiết kiệm nhất cho kiện hàng thời trang',
-                'Cập nhật tiến trình lộ trình chi tiết qua hệ thống GHTK',
-                'Hỗ trợ nhận hàng và kiểm tra nguyên vẹn cùng shipper'
-            ]
+            serviceTag: 'Ước tính theo địa chỉ'
         },
         viettel: {
             name: 'Bưu Chính Viettel (Viettel Post)',
-            serviceTag: 'Bưu Chính Viettel Fast An Toàn',
-            defaultTime: 'Giao sau 2 - 3 ngày làm việc',
-            perks: [
-                'Mạng lưới bưu cục phủ sóng 100% khắp 63 tỉnh thành cả nước',
-                'Bảo hiểm hàng hóa 100% bưu phẩm giá trị cao an toàn tuyệt đối',
-                'Bưu tá giao tận tay người nhận có ký nhận minh bạch'
-            ]
+            serviceTag: 'Ước tính theo địa chỉ'
         },
         express: {
-            name: 'Giao Hàng Hỏa Tốc (1 - 3 Giờ)',
-            serviceTag: 'Giao Nhận Điểm - Đến - Điểm Trực Tiếp',
-            defaultTime: 'Giao ngay trong 1 - 3 giờ (Hôm nay)',
-            perks: [
-                'Shipper lấy hàng giao thẳng trực tiếp không qua kho trung chuyển',
-                'Ưu tiên đặc biệt khi cần outfit gấp cho tiệc tùng / sự kiện',
-                'Hỗ trợ theo dõi vị trí tài xế qua cuộc gọi trực tiếp'
-            ]
+            name: 'Giao hàng hỏa tốc',
+            serviceTag: 'Ước tính theo địa chỉ'
         }
     };
 
-    // Chọn đơn vị vận chuyển linh hoạt
     function selectCarrier(carrierCode) {
         const hiddenInput = document.getElementById('carrierSelect');
         if (hiddenInput) hiddenInput.value = carrierCode;
 
         document.querySelectorAll('.carrier-card').forEach(card => {
-            card.classList.toggle('active', card.getAttribute('data-carrier') === carrierCode);
+            const selected = card.getAttribute('data-carrier') === carrierCode;
+            card.classList.toggle('active', selected);
+            card.setAttribute('aria-pressed', selected ? 'true' : 'false');
         });
 
         updateCarrierDetailBox(carrierCode);
-        fetchShippingFee();
+        const address = document.getElementById('customerAddress');
+        if (currentDistanceKm > 0) {
+            applyDistanceShippingFee(currentDistanceKm);
+        } else {
+            calculateMapRoute(address ? address.value : '');
+        }
     }
 
     function updateCarrierDetailBox(carrierCode) {
         const meta = CARRIER_METADATA[carrierCode] || CARRIER_METADATA.ghn;
         const nameEl = document.getElementById('carrierNameText');
         const tagEl = document.getElementById('carrierServiceTag');
-        const perksEl = document.getElementById('carrierPerksList');
-
         if (nameEl) nameEl.textContent = meta.name;
         if (tagEl) tagEl.textContent = meta.serviceTag;
-        if (perksEl && meta.perks) {
-            perksEl.innerHTML = meta.perks.map(p => `<div class="s-perk-item">✓ ${p}</div>`).join('');
-        }
-    }
-
-    function onProvinceChange() {
-        const provSelect = document.getElementById('provinceSelect');
-        const addrInput = document.getElementById('customerAddress');
-        if (provSelect && addrInput) {
-            const provText = provSelect.options[provSelect.selectedIndex].text.split('(')[0].trim();
-            if (provSelect.value === 'HN') {
-                addrInput.value = 'Số 14D Đồng Chầm, Sóc Sơn, Hà Nội';
-            } else {
-                addrInput.value = 'Trung tâm ' + provText;
-            }
-        }
-        fetchShippingFee();
-    }
-
-    function fetchShippingFee() {
-        const addrInput = document.getElementById('customerAddress');
-        const addr = addrInput ? addrInput.value : '';
-        calculateMapRoute(addr);
     }
 
     // Cập nhật giá cước dự tính trên cả 4 thẻ đơn vị
@@ -1083,7 +1059,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
         const viettelFee = isFreeship ? 0 : baseFee;
         const expressFee = isFreeship ? 25000 : baseFee + 25000;
 
-        const formatFee = (f) => f === 0 ? '0 VNĐ (Freeship)' : f.toLocaleString('vi-VN') + ' VNĐ';
+        const formatFee = (f) => f === 0 ? '0 VNĐ · Miễn phí' : f.toLocaleString('vi-VN') + ' VNĐ';
 
         const ghnEl = document.getElementById('feePreview_ghn');
         if (ghnEl) ghnEl.textContent = formatFee(ghnFee);
@@ -1098,21 +1074,28 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
         if (expressEl) expressEl.textContent = formatFee(expressFee);
     }
 
-    // Gọi API máy chủ tính khoảng cách đường bộ chuẩn xác theo Google Maps / OSRM Driving Engine
-    function fetchRoadDistanceAPI(destAddress) {
-        if (!destAddress || destAddress.trim() === '') {
-            destAddress = SHOP_ADDRESS;
-        }
+    function getBaseFeeForDistance(distanceKm) {
+        if (distanceKm <= 5) return 15000;
+        if (distanceKm <= 15) return 22000;
+        if (distanceKm <= 35) return 28000;
+        if (distanceKm <= 100) return 32000;
+        if (distanceKm <= 300) return 35000;
+        return Math.min(45000, Math.round(35000 + (distanceKm - 300) * 15));
+    }
+
+    function fetchRoadDistanceAPI(destAddress, requestId) {
+        const address = (destAddress || '').trim();
+        if (address.length < 5) return;
 
         const carrier = document.getElementById('carrierSelect') ? document.getElementById('carrierSelect').value : 'ghn';
         const destTextEl = document.getElementById('routeDestText');
-        if (destTextEl) destTextEl.innerText = destAddress;
+        if (destTextEl) destTextEl.textContent = address;
 
         const durEl = document.getElementById('routeDurationText');
-        if (durEl) durEl.innerText = 'Đang tính lộ trình xe chạy...';
+        if (durEl) durEl.textContent = 'Đang ước tính lộ trình...';
 
         const formData = new FormData();
-        formData.append('address', destAddress);
+        formData.append('address', address);
         formData.append('carrier', carrier);
         formData.append('total_amount', baseProductTotal);
 
@@ -1120,44 +1103,56 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
             method: 'POST',
             body: formData
         })
-        .then(res => res.json())
+        .then(res => {
+            if (!res.ok) throw new Error('Shipping estimate request failed');
+            return res.json();
+        })
         .then(data => {
-            if (data.status === 'success') {
-                currentDistanceKm = data.distance_km;
-                const kmEl = document.getElementById('routeDistanceKm');
-                if (kmEl) kmEl.innerText = data.distance_km + ' km';
-
-                if (durEl) durEl.innerText = 'Thời gian di chuyển: ' + data.duration_text;
-
-                const methodBadge = document.getElementById('routeMethodBadge');
-                if (methodBadge) methodBadge.innerText = '🛣️ ' + data.calculation_method;
-
-                currentShippingFee = data.shipping_fee;
-                document.getElementById('shippingFeeInput').value = currentShippingFee;
-
-                if (data.is_freeship) {
-                    document.getElementById('shippingDisplay').innerHTML = '<span style="color:#28a745; font-weight:bold;">0 VNĐ (🎉 Freeship Đơn ≥500k)</span>';
-                } else {
-                    document.getElementById('shippingDisplay').innerText = data.shipping_fee_text;
-                }
-
-                // Cập nhật thời gian dự kiến linh hoạt
-                const delivTimeEl = document.getElementById('deliveryTimeText');
-                if (delivTimeEl) delivTimeEl.innerText = data.estimated_time;
-
-                // Cập nhật giá cước dự tính trên cả 4 thẻ đơn vị
-                updateCarrierFeePreviews(data.distance_km <= 15 ? 22000 : (data.distance_km <= 35 ? 28000 : 35000), data.is_freeship);
-
-                recalcFinalTotal();
+            if (requestId !== shippingQuoteRequestId) return;
+            if (data.status !== 'success') {
+                document.getElementById('shippingDisplay').textContent = 'Chưa tính được';
+                setShippingQuoteFeedback('error', data.message || 'Chưa thể ước tính phí. Hãy kiểm tra địa chỉ và thử lại.');
+                return;
             }
+
+            currentDistanceKm = Number(data.distance_km) || 0;
+            document.getElementById('routeDistanceKm').textContent = data.distance_km + ' km';
+            if (durEl) durEl.textContent = 'Thời gian di chuyển ước tính: ' + data.duration_text;
+
+            const methodBadge = document.getElementById('routeMethodBadge');
+            if (methodBadge) methodBadge.textContent = data.calculation_method || 'Lộ trình ước tính';
+
+            currentShippingFee = Number(data.shipping_fee) || 0;
+            document.getElementById('shippingFeeInput').value = currentShippingFee;
+            document.getElementById('shippingDisplay').textContent = data.is_freeship
+                ? '0 VNĐ · Miễn phí giao hàng'
+                : data.shipping_fee_text;
+            document.getElementById('deliveryTimeText').textContent = data.estimated_time;
+
+            updateCarrierFeePreviews(getBaseFeeForDistance(currentDistanceKm), data.is_freeship);
+            shippingQuoteReady = true;
+            setShippingQuoteFeedback('success', 'Đã tính phí theo địa chỉ. Thời gian giao hàng là ước tính.');
+            recalcFinalTotal();
         })
         .catch(err => {
             console.error('Lỗi tính đường bộ qua API:', err);
+            if (requestId === shippingQuoteRequestId) {
+                document.getElementById('shippingDisplay').textContent = 'Chưa tính được';
+                setShippingQuoteFeedback('error', 'Chưa thể ước tính phí giao hàng. Kiểm tra địa chỉ và thử lại.');
+            }
         });
     }
 
-    // Gọi API tính phí chuẩn theo KM
-    function applyDistanceShippingFee(distKm) {
+    function applyDistanceShippingFee(distKm, requestId) {
+        if (requestId === undefined) {
+            requestId = ++shippingQuoteRequestId;
+        }
+        shippingQuoteReady = false;
+        currentShippingFee = 0;
+        document.getElementById('shippingFeeInput').value = '0';
+        document.getElementById('shippingDisplay').textContent = 'Đang tính...';
+        recalcFinalTotal();
+        setShippingQuoteFeedback('loading', 'Đang cập nhật phí theo hình thức giao hàng đã chọn…');
         const carrier = document.getElementById('carrierSelect') ? document.getElementById('carrierSelect').value : 'ghn';
         const formData = new FormData();
         formData.append('distance_km', distKm);
@@ -1168,148 +1163,63 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
             method: 'POST',
             body: formData
         })
-        .then(res => res.json())
-        .then(data => {
-            if (data.status === 'success') {
-                currentShippingFee = data.shipping_fee;
-                document.getElementById('shippingFeeInput').value = currentShippingFee;
-
-                if (data.is_freeship) {
-                    document.getElementById('shippingDisplay').innerHTML = '<span style="color:#28a745; font-weight:bold;">0 VNĐ (🎉 Freeship Đơn ≥500k)</span>';
-                } else {
-                    document.getElementById('shippingDisplay').innerText = data.shipping_fee_text;
-                }
-
-                const delivTimeEl = document.getElementById('deliveryTimeText');
-                if (delivTimeEl) delivTimeEl.innerText = data.estimated_time;
-
-                updateCarrierFeePreviews(distKm <= 15 ? 22000 : (distKm <= 35 ? 28000 : 35000), data.is_freeship);
-
-                recalcFinalTotal();
-            }
+        .then(res => {
+            if (!res.ok) throw new Error('Shipping fee request failed');
+            return res.json();
         })
-        .catch(err => console.error('Lỗi tính phí theo khoảng cách:', err));
+        .then(data => {
+            if (requestId !== shippingQuoteRequestId) return;
+            if (data.status !== 'success') {
+                document.getElementById('shippingDisplay').textContent = 'Chưa tính được';
+                setShippingQuoteFeedback('error', data.message || 'Chưa thể cập nhật phí giao hàng. Hãy thử lại.');
+                return;
+            }
+
+            currentShippingFee = Number(data.shipping_fee) || 0;
+            document.getElementById('shippingFeeInput').value = currentShippingFee;
+            document.getElementById('shippingDisplay').textContent = data.is_freeship
+                ? '0 VNĐ · Miễn phí giao hàng'
+                : data.shipping_fee_text;
+            document.getElementById('deliveryTimeText').textContent = data.estimated_time;
+            updateCarrierFeePreviews(getBaseFeeForDistance(distKm), data.is_freeship);
+            shippingQuoteReady = true;
+            setShippingQuoteFeedback('success', 'Đã cập nhật ước tính cho hình thức giao hàng đã chọn.');
+            recalcFinalTotal();
+        })
+        .catch(err => {
+            console.error('Lỗi tính phí theo khoảng cách:', err);
+            if (requestId === shippingQuoteRequestId) {
+                document.getElementById('shippingDisplay').textContent = 'Chưa tính được';
+                setShippingQuoteFeedback('error', 'Chưa thể cập nhật phí giao hàng. Hãy thử lại.');
+            }
+        });
     }
 
-    // Chế độ dự phòng thông minh khi chưa có API key Google Maps
     function initFallbackMap() {
         const mapEl = document.getElementById('shippingMap');
         if (mapEl && !mapEl.hasChildNodes()) {
             mapEl.innerHTML = `
-                <div style="height:100%; display:flex; flex-direction:column; justify-content:center; align-items:center; background:linear-gradient(135deg, #f8fafc, #edf2f7); text-align:center; padding:20px; box-sizing:border-box;">
-                    <div style="display:flex; align-items:center; gap:16px; margin-bottom:12px;">
-                        <div style="background:#fee2e2; border:2px solid #ef4444; width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:20px; box-shadow:0 4px 10px rgba(239,68,68,0.2);">🏪</div>
-                        <div style="height:3px; width:70px; background:repeating-linear-gradient(to right, #2563eb 0, #2563eb 6px, transparent 6px, transparent 12px);"></div>
-                        <div style="background:#dbeafe; border:2px solid #2563eb; width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:20px; box-shadow:0 4px 10px rgba(37,99,235,0.2);">📦</div>
-                    </div>
-                    <div style="font-weight:700; font-size:14px; color:#1e293b;">Bản Đồ Tuyến Vận Chuyển Từ Shop</div>
-                    <div style="font-size:12.5px; color:#475569; margin-top:4px;">
-                        Kho xuất hàng: <b>${SHOP_ADDRESS}</b>
-                    </div>
-                    <div style="margin-top:8px; font-size:11.5px; color:#0369a1; background:#e0f2fe; padding:4px 12px; border-radius:9999px; font-weight:600;">
-                        🗺️ Tính cước đường bộ chuẩn theo khoảng cách xe chạy thực tế (KM)
-                    </div>
+                <div class="route-map-fallback">
+                    <span class="route-map-point">Điểm gửi</span>
+                    <span class="route-map-connector" aria-hidden="true"></span>
+                    <span class="route-map-point">Điểm nhận</span>
+                    <p>Hiển thị lộ trình ước tính dựa trên địa chỉ đã nhập.</p>
                 </div>`;
         }
         const addrInput = document.getElementById('customerAddress');
-        fetchRoadDistanceAPI(addrInput ? addrInput.value : SHOP_ADDRESS);
-    }
-
-    // --- 2. KHO VOUCHER KHUNG GIỜ VÀNG & THEO NGÀY ---
-    function loadVoucherWallet() {
-        fetch('api/coupon.php?action=active_sales')
-            .then(res => res.json())
-            .then(data => {
-                if (data.status === 'success') {
-                    const timeEl = document.getElementById('currentWalletTime');
-                    if (timeEl) timeEl.innerText = data.current_time;
-                    renderVoucherWallet(data.coupons);
-                }
-            })
-            .catch(err => console.error('Lỗi tải ví voucher:', err));
-    }
-
-    function renderVoucherWallet(coupons) {
-        const listEl = document.getElementById('voucherCardsList');
-        if (!listEl) return;
-
-        if (!coupons || coupons.length === 0) {
-            listEl.innerHTML = '<div style="font-size:12px; color:var(--text-muted); grid-column:1/-1;">Hiện không có mã giảm giá nào.</div>';
-            return;
-        }
-
-        let html = '';
-        coupons.forEach(c => {
-            const isAvailable = c.is_active_now;
-            const minOrder = parseFloat(c.min_order) || 0;
-            const meetsMin = baseProductTotal >= minOrder;
-            
-            let badgeText = '';
-            let badgeStyle = '';
-            let subCondition = '';
-            let btnClass = 'btn-apply-vcard';
-            let btnText = 'Áp Dụng';
-            let btnDisabled = '';
-            let cardClass = 'v-card-item';
-
-            if (!isAvailable) {
-                cardClass += ' disabled-deal';
-                badgeText = '🔒 ' + c.time_note;
-                badgeStyle = 'background:#f1f5f9; color:#64748b;';
-                btnText = 'Chưa Mở';
-                btnDisabled = 'disabled';
-            } else if (meetsMin) {
-                cardClass += ' active-deal';
-                if (c.code === 'VIP100K') {
-                    badgeText = '⭐ GIẢM 100K • ĐỦ ĐIỀU KIỆN';
-                    badgeStyle = 'background:#dcfce7; color:#15803d; font-weight:700;';
-                } else {
-                    badgeText = '✅ ĐỦ ĐIỀU KIỆN (' + c.value_display + ')';
-                    badgeStyle = 'background:#dcfce7; color:#15803d;';
-                }
-            } else {
-                cardClass += ' pending-deal';
-                const diff = minOrder - baseProductTotal;
-                badgeText = '⚠️ Cần thêm ' + diff.toLocaleString('vi-VN') + 'đ';
-                badgeStyle = 'background:#fef3c7; color:#92400e; font-weight:600;';
-                subCondition = `<div style="font-size:11px; color:#d97706; margin-top:2px;">(Đơn tối thiểu ${minOrder.toLocaleString('vi-VN')}đ)</div>`;
-            }
-
-            html += `
-            <div class="${cardClass}" style="${meetsMin && isAvailable ? 'border-color:#86efac; background:rgba(240,253,244,0.3);' : ''}">
-                <div class="v-card-left">
-                    <div class="v-code" style="display:flex; align-items:center; gap:6px;">
-                        <span>${c.code}</span>
-                        ${c.code === 'VIP100K' ? '<span style="font-size:10px; background:#eff6ff; color:#2563eb; border:1px solid #bfdbfe; padding:1px 5px; border-radius:4px; font-weight:700;">VIP 100K</span>' : ''}
-                    </div>
-                    <div class="v-desc">${c.description}</div>
-                    ${subCondition}
-                    <span class="v-badge-time" style="${badgeStyle}; margin-top:4px;">${badgeText}</span>
-                </div>
-                <div>
-                    <button type="button" class="${btnClass}" ${btnDisabled} onclick="selectVoucherFromWallet('${c.code}')">${btnText}</button>
-                </div>
-            </div>`;
-        });
-
-        listEl.innerHTML = html;
-    }
-
-    function selectVoucherFromWallet(code) {
-        const input = document.getElementById('couponCodeInput');
-        if (input) {
-            input.value = code;
-            applyCoupon();
+        if (addrInput && addrInput.value.trim().length >= 5) {
+            calculateMapRoute(addrInput.value);
         }
     }
 
-    // --- 3. ÁP DỤNG MÃ GIẢM GIÁ (VOUCHER) ---
+    // --- ÁP DỤNG MÃ GIẢM GIÁ ---
     function applyCoupon() {
         const code = document.getElementById('couponCodeInput').value.trim();
         const msgEl = document.getElementById('couponMsg');
 
         if (!code) {
-            msgEl.innerHTML = '<span style="color:red;">Vui lòng nhập mã giảm giá!</span>';
+            msgEl.dataset.state = 'error';
+            msgEl.textContent = 'Nhập mã giảm giá để tiếp tục.';
             return;
         }
 
@@ -1328,24 +1238,26 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
                 document.getElementById('discountInput').value = currentDiscount;
                 document.getElementById('discountDisplay').innerText = '-' + data.discount_text;
                 document.getElementById('discountRow').style.display = 'flex';
-                msgEl.innerHTML = '<span style="color:#15803d; font-weight:bold; background:#dcfce7; padding:4px 10px; border-radius:6px; display:inline-block;">✅ Áp dụng thành công mã ' + data.code + ': ' + data.description + '</span>';
+                msgEl.dataset.state = 'success';
+                const description = String(data.description || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
+                msgEl.textContent = 'Đã áp dụng mã ' + data.code + ': ' + description;
                 if (typeof showToast === 'function') {
-                    showToast('🎉 Đã áp dụng mã ' + data.code + ' (-' + data.discount_text + ')', 'success');
+                    showToast('Đã áp dụng mã ' + data.code + ' (-' + data.discount_text + ')', 'success');
                 }
                 recalcFinalTotal();
             } else {
-                let errHtml = '<span style="color:#dc2626; font-weight:600;">❌ ' + data.message + '</span>';
-                if (data.message.indexOf('trở lên') !== -1 || data.message.indexOf('áp dụng cho đơn hàng') !== -1) {
-                    errHtml += ' <a href="index.php" style="color:#2563eb; font-weight:700; text-decoration:underline; margin-left:6px;">Mua thêm sản phẩm &rarr;</a>';
-                }
-                msgEl.innerHTML = errHtml;
+                msgEl.dataset.state = 'error';
+                const message = String(data.message || 'Mã giảm giá không thể áp dụng.').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
+                msgEl.textContent = message;
                 if (typeof showToast === 'function') {
-                    showToast(data.message, 'error');
+                    showToast(message, 'error');
                 }
             }
         })
         .catch(err => {
-            msgEl.innerHTML = '<span style="color:red;">Có lỗi khi kết nối máy chủ voucher.</span>';
+            console.error('Lỗi áp dụng mã giảm giá:', err);
+            msgEl.dataset.state = 'error';
+            msgEl.textContent = 'Không thể kết nối để kiểm tra mã giảm giá. Vui lòng thử lại.';
         });
     }
 
@@ -1401,7 +1313,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(str).then(() => {
                 if (typeof showToast === 'function') {
-                    showToast('📋 Đã sao chép ' + label + ': <b>' + str + '</b>', 'success');
+                    showToast('Đã sao chép ' + label + ': ' + str, 'success');
                 } else {
                     alert('Đã sao chép: ' + str);
                 }
@@ -1421,7 +1333,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
         document.execCommand('copy');
         document.body.removeChild(el);
         if (typeof showToast === 'function') {
-            showToast('📋 Đã sao chép ' + label + ': <b>' + str + '</b>', 'success');
+            showToast('Đã sao chép ' + label + ': ' + str, 'success');
         } else {
             alert('Đã sao chép: ' + str);
         }
@@ -1440,38 +1352,44 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
 
     // --- 4. GẮN SỰ KIỆN TỰ ĐỘNG ---
     document.addEventListener('DOMContentLoaded', () => {
-        loadVoucherWallet();
-
         const addrInput = document.getElementById('customerAddress');
         if (addrInput) {
             addrInput.addEventListener('blur', function() {
+                clearTimeout(routeCalcTimer);
                 calculateMapRoute(this.value);
             });
             addrInput.addEventListener('input', function() {
+                shippingQuoteRequestId += 1;
+                shippingQuoteReady = false;
+                currentDistanceKm = 0;
                 clearTimeout(routeCalcTimer);
+                if (this.value.trim().length < 5) {
+                    calculateMapRoute(this.value);
+                    return;
+                }
+                currentShippingFee = 0;
+                document.getElementById('shippingFeeInput').value = '0';
+                document.getElementById('shippingDisplay').textContent = 'Đang tính...';
+                recalcFinalTotal();
+                setShippingQuoteFeedback('loading', 'Đang chờ hoàn tất địa chỉ để tính phí giao hàng…');
                 routeCalcTimer = setTimeout(() => {
                     calculateMapRoute(addrInput.value);
                 }, 600);
             });
         }
 
-        const provSelect = document.getElementById('provinceSelect');
-        if (provSelect) {
-            provSelect.addEventListener('change', function() {
-                const selectedText = provSelect.options[provSelect.selectedIndex].text;
-                const currentAddr = addrInput ? addrInput.value.trim() : '';
-                const queryAddr = currentAddr.length > 5 ? currentAddr : (selectedText + ', Việt Nam');
-                calculateMapRoute(queryAddr);
-            });
-        }
-
-        const carrSelect = document.getElementById('carrierSelect');
-        if (carrSelect) {
-            carrSelect.addEventListener('change', function() {
-                if (currentDistanceKm > 0) {
-                    applyDistanceShippingFee(currentDistanceKm);
-                } else {
-                    calculateMapRoute(addrInput ? addrInput.value : '');
+        const checkoutForm = document.getElementById('checkoutForm');
+        if (checkoutForm) {
+            checkoutForm.addEventListener('submit', event => {
+                if (!shippingQuoteReady) {
+                    event.preventDefault();
+                    setShippingQuoteFeedback(
+                        'error',
+                        addrInput && addrInput.value.trim().length >= 5
+                            ? 'Vui lòng đợi hệ thống tính xong phí giao hàng trước khi đặt đơn.'
+                            : 'Nhập địa chỉ nhận hàng đầy đủ để tính phí giao hàng.'
+                    );
+                    if (addrInput && !addrInput.value.trim()) addrInput.focus();
                 }
             });
         }

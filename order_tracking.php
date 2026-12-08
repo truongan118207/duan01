@@ -1,211 +1,240 @@
 <?php
 require_once 'config.php';
+require_once 'inc/icons.php';
 
 $query = trim($_GET['q'] ?? '');
 $order = null;
 $order_items = [];
-$error_msg = "";
+$error_msg = '';
 
 if ($query !== '') {
     $clean_q = ltrim($query, '#');
-
-    // Tìm kiếm theo ID hoặc theo số điện thoại
     $stmt = $conn->prepare("SELECT * FROM orders WHERE id = ? OR phone = ? ORDER BY id DESC LIMIT 1");
     $stmt->bind_param("ss", $clean_q, $query);
     $stmt->execute();
     $order = $stmt->get_result()->fetch_assoc();
 
     if ($order) {
-        $oid = $order['id'];
-        $res_d = $conn->query("SELECT * FROM order_details WHERE order_id = $oid");
-        while($d = $res_d->fetch_assoc()) {
-            $order_items[] = $d;
+        $order_id = (int)$order['id'];
+        $items_stmt = $conn->prepare("SELECT * FROM order_details WHERE order_id = ?");
+        $items_stmt->bind_param("i", $order_id);
+        $items_stmt->execute();
+        $items_result = $items_stmt->get_result();
+        while ($item = $items_result->fetch_assoc()) {
+            $order_items[] = $item;
         }
+        $items_stmt->close();
     } else {
-        $error_msg = "Không tìm thấy đơn hàng nào với thông tin '$query'. Vui lòng kiểm tra lại mã đơn hoặc số điện thoại!";
+        $error_msg = 'Không tìm thấy đơn hàng. Hãy kiểm tra mã đơn hoặc số điện thoại rồi thử lại.';
     }
+
+    $stmt->close();
 }
 
-// Giỏ hàng
 $cart_count = 0;
 if (!empty($_SESSION['cart'])) {
-    foreach ($_SESSION['cart'] as $it) { $cart_count += $it['quantity']; }
+    foreach ($_SESSION['cart'] as $item) {
+        $cart_count += (int)$item['quantity'];
+    }
 }
+if (session_status() === PHP_SESSION_ACTIVE) {
+    session_write_close();
+}
+
+$status = $order['status'] ?? '';
+$status_map = [
+    'Chờ xác nhận' => ['step' => 0, 'class' => 'status-in-progress', 'icon' => 'clock'],
+    'Đang đóng gói' => ['step' => 1, 'class' => 'status-in-progress', 'icon' => 'package'],
+    'Đang giao hàng' => ['step' => 2, 'class' => 'status-in-progress', 'icon' => 'truck'],
+    'Hoàn thành' => ['step' => 3, 'class' => 'status-complete', 'icon' => 'check'],
+    'Đã giao thành công' => ['step' => 3, 'class' => 'status-complete', 'icon' => 'check'],
+    'Đã hủy' => ['step' => -1, 'class' => 'status-cancelled', 'icon' => 'x']
+];
+$status_info = $status_map[$status] ?? ['step' => 0, 'class' => 'status-in-progress', 'icon' => 'clock'];
+$tracking_steps = [
+    ['label' => 'Chờ xác nhận', 'icon' => 'clock'],
+    ['label' => 'Đang đóng gói', 'icon' => 'package'],
+    ['label' => 'Đang giao hàng', 'icon' => 'truck'],
+    ['label' => 'Đã giao', 'icon' => 'check']
+];
+$created_at = !empty($order['created_at']) ? strtotime($order['created_at']) : false;
+$created_at_label = $created_at ? date('d/m/Y, H:i', $created_at) : 'Chưa có thông tin';
+$shipping_header_active = 'tracking';
 ?>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tra Cứu Đơn Hàng & Vận Chuyển - Shop Thời Trang</title>
+    <title>Tra cứu đơn hàng | Fashion Studio</title>
     <link rel="icon" type="image/jpeg" href="logo.jpg">
-    <link rel="stylesheet" href="style.css">
-    <style>
-        .tracking-wrapper { max-width: 850px; margin: 35px auto; padding: 0 15px; }
-        .tracking-card { background: var(--bg-card); padding: 30px; border-radius: 12px; border: 1px solid var(--border-color); box-shadow: 0 4px 15px var(--card-shadow); }
-        .tracking-header { text-align: center; margin-bottom: 25px; }
-        .tracking-header h2 { color: #0078d4; margin-bottom: 6px; }
-
-        .search-track-box { display: flex; align-items: center; max-width: 550px; margin: 0 auto 30px auto; background: var(--search-bg); border: 1.5px solid var(--border-color); border-radius: 9999px; padding: 4px 5px 4px 18px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03); transition: all 0.25s ease; }
-        .search-track-box:focus-within { border-color: var(--primary-color); background: var(--bg-card); box-shadow: 0 0 0 4px var(--primary-light), 0 4px 16px rgba(0, 0, 0, 0.08); }
-        .search-track-box input { flex: 1; border: none; background: transparent; font-size: 14.5px; outline: none; padding: 10px 10px 10px 0; color: var(--text-color); font-family: inherit; }
-        .search-track-box button { padding: 9px 24px; background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-hover) 100%); color: white; border: none; border-radius: 9999px; font-weight: 600; cursor: pointer; font-size: 14px; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3); transition: all 0.2s ease; white-space: nowrap; }
-        .search-track-box button:hover { background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%); transform: translateY(-1px); box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45); }
-
-        /* Timeline tiến trình */
-        .stepper { display: flex; justify-content: space-between; position: relative; margin: 30px 0 40px 0; }
-        .stepper::before { content: ''; position: absolute; top: 18px; left: 10%; right: 10%; height: 3px; background: var(--border-color); z-index: 1; }
-        .step { position: relative; z-index: 2; text-align: center; width: 25%; }
-        .step-circle { width: 38px; height: 38px; border-radius: 50%; background: var(--bg-card); border: 3px solid var(--border-color); display: flex; align-items: center; justify-content: center; margin: 0 auto 8px auto; font-weight: bold; font-size: 14px; }
-        .step.active .step-circle { border-color: #28a745; background: #28a745; color: white; box-shadow: 0 0 10px rgba(40,167,69,0.4); }
-        .step.done .step-circle { border-color: #0078d4; background: #0078d4; color: white; }
-        .step-title { font-size: 12px; font-weight: 600; color: var(--text-muted); }
-        .step.active .step-title { color: #28a745; font-weight: 700; }
-
-        .order-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; background: var(--bg-body); padding: 18px; border-radius: 8px; margin-bottom: 25px; font-size: 14px; }
-        .order-detail-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 14px; }
-        .order-detail-table th, .order-detail-table td { padding: 10px; border-bottom: 1px solid var(--border-color); text-align: left; }
-        .order-detail-table th { color: #777; font-size: 13px; }
-
-        .status-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-weight: bold; font-size: 13px; }
-        .badge-pending { background: #fff3cd; color: #856404; }
-        .badge-shipping { background: #cce5ff; color: #004085; }
-        .badge-completed { background: #d4edda; color: #155724; }
-        .badge-cancelled { background: #f8d7da; color: #721c24; }
-    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=<?= filemtime(__DIR__ . '/style.css') ?>">
+    <link rel="stylesheet" href="shipping-ui.css?v=<?= filemtime(__DIR__ . '/shipping-ui.css') ?>">
 </head>
-<body>
+<body class="shipping-flow-page">
+    <?php require 'inc/shipping-header.php'; ?>
 
-<!-- Header -->
-<div class="header">
-    <a href="index.php" class="logo">👕 Thời Trang Online</a>
-    <div class="header-right">
-        <div class="cart-btn-wrapper">
-            <a href="cart.php" class="btn-cart-notify">🛒 Giỏ Hàng</a>
-            <?php if ($cart_count > 0): ?>
-                <span class="cart-badge"><?= $cart_count ?></span>
-            <?php endif; ?>
-        </div>
-    </div>
-</div>
-
-<!-- Navbar -->
-<div class="navbar">
-    <a href="index.php">Trang Chủ</a>
-    <a href="order_tracking.php" style="background:#495057;">Tra Cứu Đơn Hàng</a>
-    <a href="consult.php">Đăng Ký Tư Vấn</a>
-    <a href="contact.php">Liên Hệ</a>
-</div>
-
-<div class="tracking-wrapper">
-    <div class="tracking-card">
-        <div class="tracking-header">
-            <h2>🔍 Tra Cứu Vận Đơn & Trạng Thái Đơn Hàng</h2>
-            <p>Nhập <b>Mã đơn hàng</b> (ví dụ: <code>#1</code>) hoặc <b>Số điện thoại</b> bạn đã dùng để đặt hàng:</p>
-        </div>
-
-        <form method="GET" class="search-track-box">
-            <input type="text" name="q" placeholder="Nhập mã đơn hàng hoặc số điện thoại..." value="<?= htmlspecialchars($query) ?>" required>
-            <button type="submit">Kiểm Tra</button>
-        </form>
-
-        <?php if ($error_msg): ?>
-            <div style="background:#f8d7da; color:#721c24; padding:15px; border-radius:8px; text-align:center; font-weight:bold; margin-bottom:20px;">
-                ⚠️ <?= htmlspecialchars($error_msg) ?>
+    <main class="track-page">
+        <section class="track-hero" aria-labelledby="track-title">
+            <div class="track-hero-copy">
+                <p class="shipping-page-eyebrow">HỖ TRỢ ĐƠN HÀNG</p>
+                <h1 id="track-title">Theo dõi đơn hàng</h1>
+                <p>Tra cứu tiến trình giao hàng bằng mã đơn hoặc số điện thoại đã dùng khi đặt hàng.</p>
             </div>
-        <?php endif; ?>
 
-        <?php if ($order): 
-            $status = $order['status'] ?? 'Chờ xác nhận';
-            $step_num = 1;
-            if ($status === 'Đang đóng gói') $step_num = 2;
-            elseif ($status === 'Đang giao hàng') $step_num = 3;
-            elseif ($status === 'Đã giao thành công' || $status === 'Hoàn thành') $step_num = 4;
-            elseif ($status === 'Đã hủy') $step_num = 0;
-        ?>
-            <!-- Thanh trạng thái đơn hàng -->
-            <?php if ($step_num > 0): ?>
-            <div class="stepper">
-                <div class="step <?= $step_num >= 1 ? ($step_num == 1 ? 'active' : 'done') : '' ?>">
-                    <div class="step-circle">1</div>
-                    <div class="step-title">Chờ Xác Nhận</div>
-                </div>
-                <div class="step <?= $step_num >= 2 ? ($step_num == 2 ? 'active' : 'done') : '' ?>">
-                    <div class="step-circle">2</div>
-                    <div class="step-title">Đang Đóng Hàng</div>
-                </div>
-                <div class="step <?= $step_num >= 3 ? ($step_num == 3 ? 'active' : 'done') : '' ?>">
-                    <div class="step-circle">3</div>
-                    <div class="step-title">Đang Giao Hàng</div>
-                </div>
-                <div class="step <?= $step_num == 4 ? 'active' : '' ?>">
-                    <div class="step-circle">4</div>
-                    <div class="step-title">Đã Nhận Hàng</div>
-                </div>
+            <form method="GET" action="order_tracking.php" class="track-search-form" id="track-search">
+                <label class="track-search-input-wrap">
+                    <?= get_icon('search', '', 18) ?>
+                    <span class="visually-hidden">Mã đơn hàng hoặc số điện thoại</span>
+                    <input
+                        type="text"
+                        name="q"
+                        value="<?= htmlspecialchars($query, ENT_QUOTES, 'UTF-8') ?>"
+                        placeholder="Ví dụ: #1024 hoặc 0988 123 456"
+                        autocomplete="off"
+                        required
+                    >
+                </label>
+                <button type="submit">
+                    <?= get_icon('search', '', 16) ?>
+                    <span>Tra cứu đơn</span>
+                </button>
+            </form>
+            <p class="track-search-help">
+                <?= get_icon('shield-check', '', 16) ?>
+                <span>Thông tin đơn hàng chỉ hiển thị sau khi mã đơn hoặc số điện thoại khớp với dữ liệu đặt hàng.</span>
+            </p>
+        </section>
+
+        <?php if ($error_msg !== ''): ?>
+            <div class="track-error-state" role="alert">
+                <strong>Chưa tìm thấy đơn hàng</strong>
+                <div><?= htmlspecialchars($error_msg, ENT_QUOTES, 'UTF-8') ?></div>
             </div>
-            <?php endif; ?>
-
-            <div class="order-info-grid">
+        <?php elseif (!$order): ?>
+            <section class="track-empty-state" aria-label="Hướng dẫn tra cứu">
+                <span class="track-empty-icon"><?= get_icon('package', '', 20) ?></span>
                 <div>
-                    <p>Mã đơn hàng: <b>#<?= $order['id'] ?></b></p>
-                    <p>Người nhận: <b><?= htmlspecialchars($order['fullname']) ?></b></p>
-                    <p>Số điện thoại: <b><?= htmlspecialchars($order['phone']) ?></b></p>
-                    <p>Địa chỉ giao: <?= htmlspecialchars($order['address']) ?></p>
+                    <h2>Nhập thông tin để bắt đầu tra cứu</h2>
+                    <p>Mã đơn được hiển thị sau khi đặt hàng. Bạn cũng có thể dùng số điện thoại nhận hàng để tìm đơn gần nhất.</p>
                 </div>
-                <div>
-                    <p>Ngày đặt: <?= htmlspecialchars($order['created_at'] ?? 'Hôm nay') ?></p>
-                    <p>Thanh toán: <?= htmlspecialchars($order['payment_method']) ?></p>
-                    <p>Trạng thái hiện tại: 
-                        <?php if ($status === 'Đang giao hàng'): ?>
-                            <span class="status-badge badge-shipping">🚚 Đang giao hàng</span>
-                        <?php elseif ($status === 'Đã giao thành công' || $status === 'Hoàn thành'): ?>
-                            <span class="status-badge badge-completed">✅ Đã giao thành công</span>
-                        <?php elseif ($status === 'Đã hủy'): ?>
-                            <span class="status-badge badge-cancelled">❌ Đã hủy</span>
-                        <?php else: ?>
-                            <span class="status-badge badge-pending">⏳ Chờ xác nhận</span>
-                        <?php endif; ?>
-                    </p>
+            </section>
+        <?php else: ?>
+            <section class="track-order-card" aria-labelledby="order-result-title">
+                <div class="track-order-heading">
+                    <div>
+                        <p>Kết quả tra cứu</p>
+                        <h2 id="order-result-title">Đơn hàng #<?= (int)$order['id'] ?></h2>
+                    </div>
+                    <span class="track-status-badge <?= htmlspecialchars($status_info['class'], ENT_QUOTES, 'UTF-8') ?>">
+                        <?= get_icon($status_info['icon'], '', 16) ?>
+                        <?= htmlspecialchars($status !== '' ? $status : 'Chưa cập nhật', ENT_QUOTES, 'UTF-8') ?>
+                    </span>
                 </div>
-            </div>
 
-            <h4>Mặt hàng đã đặt:</h4>
-            <table class="order-detail-table">
-                <thead>
-                    <tr>
-                        <th>Sản phẩm</th>
-                        <th>Phân loại</th>
-                        <th>Đơn giá</th>
-                        <th>SL</th>
-                        <th>Thành tiền</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($order_items as $item): ?>
-                    <tr>
-                        <td><b><?= htmlspecialchars($item['product_name']) ?></b></td>
-                        <td>Size: <?= htmlspecialchars($item['size']) ?> | Màu: <?= htmlspecialchars($item['color']) ?></td>
-                        <td><?= number_format($item['price'], 0, ',', '.') ?>đ</td>
-                        <td>x <?= $item['quantity'] ?></td>
-                        <td style="font-weight:bold; color:#d9534f;"><?= number_format($item['subtotal'], 0, ',', '.') ?>đ</td>
-                    </tr>
-                    <?php endforeach; ?>
-                </tbody>
-                <tfoot>
-                    <tr>
-                        <td colspan="4" style="text-align:right; padding-top:15px;">Phí vận chuyển:</td>
-                        <td style="padding-top:15px;"><?= number_format($order['shipping_fee'] ?? 0, 0, ',', '.') ?>đ</td>
-                    </tr>
-                    <tr>
-                        <td colspan="4" style="text-align:right; font-weight:bold; font-size:16px;">Tổng thanh toán:</td>
-                        <td style="font-weight:bold; font-size:17px; color:#d9534f;"><?= number_format($order['total_amount'], 0, ',', '.') ?>đ</td>
-                    </tr>
-                </tfoot>
-            </table>
+                <?php if ($status_info['step'] >= 0): ?>
+                    <ol class="track-timeline" aria-label="Tiến trình đơn hàng">
+                        <?php foreach ($tracking_steps as $index => $step): ?>
+                            <?php
+                                $step_class = '';
+                                if ($index < $status_info['step']) {
+                                    $step_class = 'done';
+                                } elseif ($index === $status_info['step']) {
+                                    $step_class = 'current';
+                                }
+                            ?>
+                            <li class="<?= $step_class ?>" <?= $index === $status_info['step'] ? 'aria-current="step"' : '' ?>>
+                                <span class="track-step-icon"><?= get_icon($step['icon'], '', 16) ?></span>
+                                <span class="track-step-label"><?= htmlspecialchars($step['label'], ENT_QUOTES, 'UTF-8') ?></span>
+                            </li>
+                        <?php endforeach; ?>
+                    </ol>
+                <?php else: ?>
+                    <div class="track-cancelled-notice" role="status">
+                        Đơn hàng đã được hủy. Nếu bạn cần hỗ trợ thêm, vui lòng liên hệ cửa hàng.
+                    </div>
+                <?php endif; ?>
 
+                <h3 class="track-section-title">Thông tin nhận hàng</h3>
+                <div class="track-order-info">
+                    <div class="track-info-cell">
+                        <span class="track-info-label">Người nhận</span>
+                        <div class="track-info-value"><?= htmlspecialchars($order['fullname'] ?? '', ENT_QUOTES, 'UTF-8') ?></div>
+                    </div>
+                    <div class="track-info-cell">
+                        <span class="track-info-label">Số điện thoại</span>
+                        <div class="track-info-value"><?= htmlspecialchars($order['phone'] ?? '', ENT_QUOTES, 'UTF-8') ?></div>
+                    </div>
+                    <div class="track-info-cell">
+                        <span class="track-info-label">Ngày đặt</span>
+                        <div class="track-info-value"><?= htmlspecialchars($created_at_label, ENT_QUOTES, 'UTF-8') ?></div>
+                    </div>
+                    <div class="track-info-cell">
+                        <span class="track-info-label">Thanh toán</span>
+                        <div class="track-info-value"><?= htmlspecialchars($order['payment_method'] ?? 'Chưa cập nhật', ENT_QUOTES, 'UTF-8') ?></div>
+                    </div>
+                    <div class="track-info-cell full">
+                        <span class="track-info-label">Địa chỉ giao hàng</span>
+                        <div class="track-info-value"><?= nl2br(htmlspecialchars($order['address'] ?? '', ENT_QUOTES, 'UTF-8')) ?></div>
+                    </div>
+                </div>
+
+                <h3 class="track-section-title">Sản phẩm trong đơn</h3>
+                <div class="track-items-wrap">
+                    <table class="track-items-table">
+                        <thead>
+                            <tr>
+                                <th>Sản phẩm</th>
+                                <th>Phân loại</th>
+                                <th class="numeric">Đơn giá</th>
+                                <th class="numeric">SL</th>
+                                <th class="numeric">Thành tiền</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if (empty($order_items)): ?>
+                                <tr class="track-empty-row">
+                                    <td colspan="5" class="track-empty-cell">Chưa có thông tin sản phẩm trong đơn hàng.</td>
+                                </tr>
+                            <?php else: ?>
+                                <?php foreach ($order_items as $item): ?>
+                                    <tr>
+                                        <td data-label="Sản phẩm"><strong><?= htmlspecialchars($item['product_name'] ?? '', ENT_QUOTES, 'UTF-8') ?></strong></td>
+                                        <td data-label="Phân loại">
+                                            Size: <?= htmlspecialchars($item['size'] ?? '', ENT_QUOTES, 'UTF-8') ?><br>
+                                            Màu: <?= htmlspecialchars($item['color'] ?? '', ENT_QUOTES, 'UTF-8') ?>
+                                        </td>
+                                        <td class="numeric" data-label="Đơn giá"><?= number_format((float)($item['price'] ?? 0), 0, ',', '.') ?>đ</td>
+                                        <td class="numeric" data-label="Số lượng"><?= (int)($item['quantity'] ?? 0) ?></td>
+                                        <td class="numeric" data-label="Thành tiền"><?= number_format((float)($item['subtotal'] ?? 0), 0, ',', '.') ?>đ</td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="4" class="numeric" data-label="Phí vận chuyển">Phí vận chuyển</td>
+                                <td class="numeric"><?= number_format((float)($order['shipping_fee'] ?? 0), 0, ',', '.') ?>đ</td>
+                            </tr>
+                            <tr class="track-total-row">
+                                <td colspan="4" class="numeric" data-label="Tổng thanh toán">Tổng thanh toán</td>
+                                <td class="numeric"><?= number_format((float)($order['total_amount'] ?? 0), 0, ',', '.') ?>đ</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <div class="track-order-actions">
+                    <a href="#track-search">
+                        <?= get_icon('search', '', 15) ?>
+                        <span>Tra cứu đơn khác</span>
+                    </a>
+                </div>
+            </section>
         <?php endif; ?>
-    </div>
-</div>
-
+    </main>
 </body>
 </html>

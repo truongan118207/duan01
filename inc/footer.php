@@ -8,101 +8,35 @@
 <?php if (empty($search_query) && empty($category_filter)): ?>
 <section class="lookbook-section">
     <div class="lookbook-header">
-        <span class="section-kicker">LOOKBOOK 2026</span>
-        <h2>Phong Cách Phối Đồ Tối Giản</h2>
-        <p>Gợi ý các bộ trang phục chuẩn mực từ các chuyên gia phong cách.</p>
+        <span class="section-kicker">GỢI Ý PHỐI ĐỒ</span>
+        <h2>Một vài cách kết hợp dễ mặc</h2>
+        <p>Tham khảo cách phối trang phục theo từng nhu cầu.</p>
     </div>
     <div class="lookbook-grid">
         <div class="lookbook-card">
             <img src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=600&h=400&fit=crop" alt="Smart Casual" loading="lazy">
             <div class="lookbook-overlay">
-                <h4>Smart Casual Thanh Lịch</h4>
-                <p>Áo sơ mi kết hợp cùng quần kaki tối màu tinh tế.</p>
-                <a href="index.php?gender=nam" class="btn-lookbook-link">Khám phá BST Nam &rarr;</a>
+                <h4>Sơ mi và quần kaki</h4>
+                <p>Một lựa chọn gọn gàng cho ngày làm việc.</p>
+                <a href="index.php?gender=nam" class="btn-lookbook-link">Xem đồ nam <?= get_icon('chevron-right', '', 16) ?></a>
             </div>
         </div>
         <div class="lookbook-card">
             <img src="https://images.unsplash.com/photo-1516257984-b1b4d707412e?w=600&h=400&fit=crop" alt="Contemporary Minimalist" loading="lazy">
             <div class="lookbook-overlay">
-                <h4>Contemporary Minimalist</h4>
-                <p>Thiết kế đầm suông và blazer nữ form rộng chuẩn mực.</p>
-                <a href="index.php?gender=nu" class="btn-lookbook-link">Khám phá BST Nữ &rarr;</a>
+                <h4>Đầm liền và blazer</h4>
+                <p>Phối lớp nhẹ nhàng cho lịch trình trong ngày.</p>
+                <a href="index.php?gender=nu" class="btn-lookbook-link">Xem đồ nữ <?= get_icon('chevron-right', '', 16) ?></a>
             </div>
         </div>
         <div class="lookbook-card">
             <img src="https://images.unsplash.com/photo-1503919545889-aef636e10ad4?w=600&h=400&fit=crop" alt="Kids Comfort" loading="lazy">
             <div class="lookbook-overlay">
-                <h4>Trẻ Em Năng Động</h4>
-                <p>Chất liệu cotton hữu cơ an toàn cho mọi hoạt động của bé.</p>
-                <a href="index.php?gender=tre_em" class="btn-lookbook-link">Khám phá BST Trẻ Em &rarr;</a>
+                <h4>Trang phục thoải mái cho bé</h4>
+                <p>Ưu tiên những món đồ dễ vận động và phối hợp.</p>
+                <a href="index.php?gender=tre_em" class="btn-lookbook-link">Xem đồ trẻ em <?= get_icon('chevron-right', '', 16) ?></a>
             </div>
         </div>
-    </div>
-</section>
-
-<!-- Đánh Giá Từ Khách Hàng -->
-<section class="testimonials-section">
-    <div class="lookbook-header">
-        <span class="section-kicker">PHẢN HỒI THỰC TẾ</span>
-        <h2>Khách Hàng Nói Về Fashion Studio</h2>
-        <p>Hơn 10.000 khách hàng đã tin tưởng lựa chọn sản phẩm của chúng tôi.</p>
-    </div>
-    <div class="testimonials-grid">
-        <div class="review-card">
-            <div class="review-card-top">
-                <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&h=80&fit=crop" class="reviewer-avatar" alt="Khách hàng">
-                <div>
-                    <div class="reviewer-name">Mai Phương</div>
-                    <div class="reviewer-tag">Đã mua Áo Sơ Mi Lụa Nữ</div>
-                </div>
-            </div>
-            <div class="review-stars">
-                <?php for($s=0;$s<5;$s++) echo get_icon('star', 'icon-star-filled', 14); ?>
-            </div>
-            <p class="review-text">"Chất vải mềm mịn và thoáng mát, form áo may chuẩn không cần phải sửa sang gì. Giao hàng hỏa tốc trong 24h rất ưng ý."</p>
-        </div>
-        <div class="review-card">
-            <div class="review-card-top">
-                <img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=80&h=80&fit=crop" class="reviewer-avatar" alt="Khách hàng">
-                <div>
-                    <div class="reviewer-name">Nguyễn Tuấn</div>
-                    <div class="reviewer-tag">Đã mua Quần Jean Nam Slimfit</div>
-                </div>
-            </div>
-            <div class="review-stars">
-                <?php for($s=0;$s<5;$s++) echo get_icon('star', 'icon-star-filled', 14); ?>
-            </div>
-            <p class="review-text">"Quần co giãn tốt, màu sắc đúng với hình chụp. Mặc đi làm hay đi cà phê cuối tuần đều rất lịch sự và thoải mái."</p>
-        </div>
-        <div class="review-card">
-            <div class="review-card-top">
-                <img src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=80&h=80&fit=crop" class="reviewer-avatar" alt="Khách hàng">
-                <div>
-                    <div class="reviewer-name">Hoàng Yến</div>
-                    <div class="reviewer-tag">Đã mua Đồ Trẻ Em Organic</div>
-                </div>
-            </div>
-            <div class="review-stars">
-                <?php for($s=0;$s<5;$s++) echo get_icon('star', 'icon-star-filled', 14); ?>
-            </div>
-            <p class="review-text">"Đồ bé gái vải cotton mềm mịn không gây kích ứng da bé. Đội ngũ nhân viên tư vấn size rất chu đáo và nhiệt tình."</p>
-        </div>
-    </div>
-</section>
-
-<!-- Đăng Ký Nhận Voucher -->
-<section class="newsletter-wrapper">
-    <div class="newsletter-box">
-        <span class="newsletter-kicker">ƯU ĐÃI THÀNH VIÊN</span>
-        <h3>Đăng Ký Nhận Voucher 50.000đ</h3>
-        <p>Nhận ngay mã ưu đãi 50.000đ cho đơn hàng đầu tiên và cập nhật sớm nhất các bộ sưu tập giới hạn.</p>
-        <form class="newsletter-form" onsubmit="event.preventDefault(); showToast('Mã voucher 50.000đ: VIP50K đã được sao chép vào bộ nhớ.', 'success'); copyVoucherCode('VIP50K');">
-            <input type="email" placeholder="Nhập địa chỉ email của bạn..." required>
-            <button type="submit">
-                <span>Nhận Mã Ngay</span>
-                <?= get_icon('chevron-right', '', 14) ?>
-            </button>
-        </form>
     </div>
 </section>
 <?php endif; ?>
@@ -130,7 +64,7 @@
                     <span class="brand-subtitle">MINIMALIST & CONTEMPORARY</span>
                 </div>
             </div>
-            <p>Thương hiệu thời trang tối giản, dẫn đầu xu hướng trang phục thường nhật và công sở với chất liệu dệt chọn lọc.</p>
+            <p>Thời trang nam, nữ và trẻ em cho sinh hoạt hằng ngày.</p>
             <p class="footer-contact-item">
                 <?= get_icon('tag', '', 14) ?>
                 <span>Địa chỉ: 14D Đồng Chầm, Sóc Sơn, Hà Nội</span>
@@ -153,12 +87,9 @@
         </div>
 
         <div class="footer-col">
-            <h4>CHÍNH SÁCH BÁN HÀNG</h4>
+            <h4>THÔNG TIN</h4>
             <ul class="footer-links-list">
-                <li><a href="javascript:void(0)">Chính sách giao hàng toàn quốc</a></li>
-                <li><a href="javascript:void(0)">Chính sách đổi trả trong 7 ngày</a></li>
-                <li><a href="javascript:void(0)">Bảo hành chất lượng vải</a></li>
-                <li><a href="javascript:void(0)">Bảo mật thông tin khách hàng</a></li>
+                <li><a href="contact.php">Hỏi về chính sách bán hàng</a></li>
                 <li><a href="admin/login.php">Cổng quản trị viên</a></li>
             </ul>
         </div>
@@ -176,7 +107,6 @@
 
     <div class="footer-bottom-bar">
         <span>&copy; 2026 <b>Fashion Studio</b>. Bản quyền thuộc về thương hiệu thời trang online.</span>
-        <span>Thiết kế giao diện tối giản chuẩn mực & trải nghiệm khách hàng cao cấp.</span>
     </div>
 </footer>
 

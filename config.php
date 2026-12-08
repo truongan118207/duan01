@@ -5,7 +5,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 date_default_timezone_set('Asia/Ho_Chi_Minh');
 
-$host = 'localhost';
+$host = '127.0.0.1';
 $user = 'root';
 $pass = ''; // Mặc định trên XAMPP để trống
 $db   = 'shop_quan_ao';
@@ -26,6 +26,16 @@ $BANK_HOLDER  = "SHOP THOI TRANG ONLINE";
 // Kết nối đến MySQL server
 $conn = @new mysqli($host, $user, $pass);
 if ($conn->connect_error) {
+    http_response_code(503);
+    $is_api_req = (strpos($_SERVER['SCRIPT_NAME'] ?? '', '/api/') !== false)
+        || (strpos($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json') !== false);
+    if ($is_api_req) {
+        header('Content-Type: application/json; charset=utf-8');
+        die(json_encode([
+            'status'  => 'error',
+            'message' => 'Hệ thống đang quá tải kết nối cơ sở dữ liệu, vui lòng thử lại sau giây lát.'
+        ], JSON_UNESCAPED_UNICODE));
+    }
     die("<div style='font-family:Segoe UI,sans-serif;padding:24px;color:#721c24;background:#f8d7da;border:1px solid #f5c6cb;border-radius:8px;max-width:650px;margin:40px auto;line-height:1.6;'>
         <h3 style='margin-top:0;'>⚠️ Chưa kết nối được MySQL trên XAMPP</h3>
         <p>Vui lòng mở <b>XAMPP Control Panel</b> và nhấn <b>Start</b> dịch vụ <b>MySQL</b> & <b>Apache</b>.</p>
@@ -34,6 +44,11 @@ if ($conn->connect_error) {
 }
 $conn->set_charset("utf8mb4");
 
+// Chỉ chạy Auto-Migration một lần (tránh lặp lại DDL/SHOW/COUNT trên mọi HTTP request)
+$schema_flag = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'shop_quan_ao_schema_v2.flag';
+$db_ready = file_exists($schema_flag) && @$conn->select_db($db);
+
+if (!$db_ready) {
 // 1. Tự động tạo cơ sở dữ liệu nếu chưa tồn tại
 $conn->query("CREATE DATABASE IF NOT EXISTS `$db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
 $conn->select_db($db);
@@ -168,18 +183,51 @@ if ($count == 0) {
     ('Quần Kaki Công Sở Co Giãn Form Đứng', 320000, 'Vải kaki mềm mịn, bền màu, không xù lông, lịch sự sang trọng khi đi làm hoặc đi chơi.', 'https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=600&h=600&fit=crop', 50, '29, 30, 31, 32', 'Be, Đen, Xanh Rêu', 'Quần Kaki', 0);");
 }
 
+// Tạo index tối ưu truy vấn lọc/trạng thái nếu chưa có
+$ensure_index = function($table, $index_name, $cols) use ($conn) {
+    $chk = $conn->query("SHOW INDEX FROM `$table` WHERE Key_name = '$index_name'");
+    if ($chk && $chk->num_rows == 0) {
+        @$conn->query("ALTER TABLE `$table` ADD INDEX `$index_name` ($cols)");
+    }
+};
+$ensure_index('products', 'idx_products_hot_id', '`is_hot`, `id`');
+$ensure_index('products', 'idx_products_cat', '`category`');
+$ensure_index('orders', 'idx_orders_status', '`status`');
+$ensure_index('orders', 'idx_orders_phone', '`phone`');
+
+@file_put_contents($schema_flag, (string)time(), LOCK_EX);
+} // End if (!$db_ready)
+
 // Hàm trợ giúp định dạng tiền tệ VNĐ
 function format_price($price) {
     return number_format($price, 0, ',', '.') . ' VNĐ';
 }
 
-// Hàm tự động cập nhật tiến trình trạng thái đơn hàng theo thời gian thực
-function auto_update_order_statuses($conn) {
+// Hàm tự động cập nhật tiến trình trạng thái đơn hàng theo thời gian thực (có throttle 15s tránh quét bảng ở mọi request)
+function auto_update_order_statuses($conn, $force = false) {
     if (!$conn) return;
+    $sync_file = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'shop_quan_ao_order_sync.lock';
+    if (!$force && file_exists($sync_file) && (time() - @filemtime($sync_file)) < 15) {
+        return;
+    }
+    $fp = @fopen($sync_file, 'c+');
+    if (!$fp) return;
+    if (!@flock($fp, LOCK_EX | LOCK_NB)) {
+        @fclose($fp);
+        return;
+    }
+    clearstatcache(true, $sync_file);
+    if (!$force && filesize($sync_file) > 0 && (time() - @filemtime($sync_file)) < 15) {
+        @flock($fp, LOCK_UN);
+        @fclose($fp);
+        return;
+    }
+
     $now = time();
     // Lấy các đơn hàng chưa hoàn thành và chưa bị hủy
     $res = $conn->query("SELECT id, status, created_at FROM orders WHERE status NOT IN ('Hoàn thành', 'Đã giao thành công', 'Đã hủy')");
     if ($res) {
+        $stmt = $conn->prepare("UPDATE orders SET status = ? WHERE id = ?");
         while ($row = $res->fetch_assoc()) {
             $created_time = !empty($row['created_at']) ? strtotime($row['created_at']) : $now;
             $diff_minutes = ($now - $created_time) / 60;
@@ -196,15 +244,22 @@ function auto_update_order_statuses($conn) {
                 $new_status = 'Hoàn thành';
             }
 
-            if ($new_status) {
-                $stmt = $conn->prepare("UPDATE orders SET status = ? WHERE id = ?");
+            if ($new_status && $stmt) {
                 $stmt->bind_param("si", $new_status, $row['id']);
                 $stmt->execute();
             }
         }
+        if ($stmt) $stmt->close();
     }
+
+    ftruncate($fp, 0);
+    rewind($fp);
+    fwrite($fp, (string)$now);
+    fflush($fp);
+    @flock($fp, LOCK_UN);
+    @fclose($fp);
 }
 
-// Chạy tự động cập nhật trạng thái mỗi khi có truy cập
+// Chạy tự động cập nhật trạng thái (được throttle mỗi 15 giây)
 auto_update_order_statuses($conn);
 ?>

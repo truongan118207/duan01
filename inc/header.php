@@ -15,7 +15,7 @@ $current_gender = trim($_GET['gender'] ?? ($_COOKIE['survey_gender'] ?? ''));
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=<?= filemtime(__DIR__ . '/../style.css') ?>">
 </head>
 <body>
 
@@ -24,7 +24,7 @@ $current_gender = trim($_GET['gender'] ?? ($_COOKIE['survey_gender'] ?? ''));
     <div class="top-ticker-content">
         <span class="ticker-item">
             <span class="ticker-badge">ƯU ĐÃI</span>
-            <span>Giảm giá lên đến 50% cho toàn bộ bộ sưu tập mới</span>
+            <span>Mã ưu đãi áp dụng theo điều kiện đơn hàng</span>
         </span>
         <span class="ticker-item">
             <?= get_icon('truck', '', 14) ?>
@@ -112,7 +112,7 @@ $current_gender = trim($_GET['gender'] ?? ($_COOKIE['survey_gender'] ?? ''));
         <li>
             <a href="index.php?sort=hot">
                 <?= get_icon('flame', '', 16) ?>
-                <span>Sản Phẩm Bán Chạy</span>
+                <span>Sản Phẩm Nổi Bật</span>
             </a>
         </li>
         <li class="drawer-divider"></li>
@@ -136,7 +136,7 @@ $current_gender = trim($_GET['gender'] ?? ($_COOKIE['survey_gender'] ?? ''));
     <!-- 2. Header Chính -->
     <header class="header">
         <a href="index.php" class="brand-logo-wrap">
-            <img src="logo.jpg" alt="Logo" class="brand-logo-img" onerror="this.style.display='none'">
+            <img src="logo.jpg" alt="Fashion Studio" class="brand-logo-img" onerror="this.style.display='none'">
             <div class="brand-text-block">
                 <span class="brand-title">FASHION STUDIO</span>
                 <span class="brand-subtitle">MINIMALIST & CONTEMPORARY</span>
@@ -218,7 +218,7 @@ $current_gender = trim($_GET['gender'] ?? ($_COOKIE['survey_gender'] ?? ''));
         <a href="index.php?cat=Sơ Mi" class="<?= ($category_filter === 'Sơ Mi') ? 'active' : '' ?>">Áo Sơ Mi</a>
         <a href="index.php?cat=Polo" class="<?= ($category_filter === 'Polo') ? 'active' : '' ?>">Áo Polo</a>
         <a href="index.php?cat=Jean" class="<?= ($category_filter === 'Jean') ? 'active' : '' ?>">Quần Jean</a>
-        <a href="index.php?sort=hot" class="<?= (($sort_by ?? '') === 'hot') ? 'active' : '' ?>">Bán Chạy</a>
+        <a href="index.php?sort=hot" class="<?= (($sort_by ?? '') === 'hot') ? 'active' : '' ?>">Nổi Bật</a>
         <a href="order_tracking.php">Tra Cứu Đơn</a>
         <a href="consult.php">Tư Vấn Gu</a>
         <a href="contact.php">Liên Hệ</a>

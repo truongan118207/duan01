@@ -57,12 +57,12 @@
                 <div class="story-avatar-inner"><?= get_icon('flame', '', 18) ?></div>
                 <span class="story-badge">HOT</span>
             </div>
-            <span class="story-title">Bán Chạy</span>
+            <span class="story-title">Nổi Bật</span>
         </a>
         <a href="javascript:void(0)" onclick="openVoucherVaultModal()" class="story-item" title="Xem tất cả mã trong kho voucher">
             <div class="story-avatar-wrap">
                 <div class="story-avatar-inner"><?= get_icon('ticket', '', 18) ?></div>
-                <span class="story-badge" style="background:#2563eb;">KHO</span>
+                <span class="story-badge">KHO</span>
             </div>
             <span class="story-title">Kho Voucher</span>
         </a>
@@ -74,27 +74,14 @@
 <div class="compact-sale-voucher-bar" id="voucherHub">
     <div class="csv-header">
         <div class="csv-title">
-            <span class="csv-badge">FLASH SALE</span>
-            <span class="csv-heading">Khung Giờ Săn Sale & Mã Ưu Đãi</span>
+            <span class="csv-badge">ƯU ĐÃI</span>
+            <span class="csv-heading">Mã giảm giá đang áp dụng</span>
         </div>
-        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div class="csv-header-actions">
             <button type="button" class="csv-vault-btn" onclick="openVoucherVaultModal()" title="Mở danh sách tất cả mã giảm giá">
                 <?= get_icon('ticket', '', 14) ?>
                 <span>Kho Voucher</span>
             </button>
-            <div class="csv-countdown-wrap">
-                <span class="csv-countdown-label">
-                    <?= get_icon('clock', '', 13) ?>
-                    <span>Kết thúc sau:</span>
-                </span>
-                <div class="csv-timer-boxes">
-                    <span class="csv-time-unit" id="csvHours">04</span>
-                    <span class="csv-time-sep">:</span>
-                    <span class="csv-time-unit" id="csvMins">28</span>
-                    <span class="csv-time-sep">:</span>
-                    <span class="csv-time-unit" id="csvSecs">15</span>
-                </div>
-            </div>
         </div>
     </div>
     
@@ -123,11 +110,11 @@
             <a href="consult.php">
                 <img src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1200&h=420&fit=crop" alt="Bộ sưu tập hè">
                 <div class="banner-text">
-                    <span class="banner-tag">SPRING / SUMMER 2026</span>
-                    <span class="banner-eyebrow">Bộ sưu tập mới</span>
-                    <h2>BỘ SƯU TẬP MỚI DẪN ĐẦU XU HƯỚNG</h2>
-                    <p>Giảm giá lên đến 50% cho tất cả đơn hàng đầu tiên!</p>
-                    <span class="banner-cta">Khám phá ngay <span>→</span></span>
+                    <span class="banner-tag">BỘ SƯU TẬP MỚI</span>
+                    <span class="banner-eyebrow">Thiết kế dễ ứng dụng</span>
+                    <h2>MẶC ĐẸP THEO CÁCH CỦA BẠN</h2>
+                    <p>Những lựa chọn linh hoạt cho nhiều dịp trong ngày.</p>
+                    <span class="banner-cta">Khám phá <span><?= get_icon('chevron-right', '', 16) ?></span></span>
                 </div>
                 <span class="banner-slide-number">01 <i></i> 03</span>
             </a>
@@ -136,11 +123,11 @@
             <a href="consult.php">
                 <img src="https://images.unsplash.com/photo-1445205170230-053b83016050?w=1200&h=420&fit=crop" alt="Phong cách thanh lịch">
                 <div class="banner-text">
-                    <span class="banner-tag">PREMIUM QUALITY</span>
-                    <span class="banner-eyebrow">Tinh tế trong từng đường may</span>
-                    <h2>THỜI TRANG CAO CẤP & HIỆN ĐẠI</h2>
-                    <p>Chất liệu dệt chuẩn mực, tôn vinh phong cách trẻ trung & thanh lịch</p>
-                    <span class="banner-cta">Xem bộ sưu tập <span>→</span></span>
+                    <span class="banner-tag">CHẤT LIỆU & PHOM DÁNG</span>
+                    <span class="banner-eyebrow">Thoải mái trong từng chuyển động</span>
+                    <h2>CHỌN SỰ VỪA VẶN, GIỮ NÉT RIÊNG</h2>
+                    <p>Phom dáng dễ phối, phù hợp với phong cách hằng ngày.</p>
+                    <span class="banner-cta">Xem thiết kế <span><?= get_icon('chevron-right', '', 16) ?></span></span>
                 </div>
                 <span class="banner-slide-number">02 <i></i> 03</span>
             </a>
@@ -150,10 +137,10 @@
                 <img src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=1200&h=420&fit=crop" alt="Phong cách công sở">
                 <div class="banner-text">
                     <span class="banner-tag">SMART CASUAL</span>
-                    <span class="banner-eyebrow">Form đẹp - Thoải mái cả ngày</span>
-                    <h2>PHONG CÁCH CÔNG SỞ TRẺ TRUNG</h2>
-                    <p>Thiết kế tinh tế, form dáng chuẩn mực, thoáng mát suốt cả ngày dài</p>
-                    <span class="banner-cta">Chọn outfit của bạn <span>→</span></span>
+                    <span class="banner-eyebrow">Từ công sở đến cuối tuần</span>
+                    <h2>MỘT LỰA CHỌN, NHIỀU DỊP MẶC</h2>
+                    <p>Trang phục gọn gàng, dễ kết hợp trong lịch trình bận rộn.</p>
+                    <span class="banner-cta">Tìm phong cách <span><?= get_icon('chevron-right', '', 16) ?></span></span>
                 </div>
                 <span class="banner-slide-number">03 <i></i> 03</span>
             </a>
@@ -178,37 +165,37 @@
 <!-- Giới thiệu ưu điểm & Cam kết thương hiệu -->
 <div class="about-section">
     <div class="about-header">
-        <h2>Trải Nghiệm Mua Sắm Chuẩn Mực</h2>
-        <p>Cam kết chất lượng vải cao cấp, chính sách bảo hành uy tín và dịch vụ chăm sóc tận tâm.</p>
+        <h2>Hỗ trợ bạn chọn đúng sản phẩm</h2>
+        <p>Thông tin cần thiết và hỗ trợ mua sắm ở cùng một nơi.</p>
     </div>
     <div class="about-features">
         <div class="feature-box">
             <div class="feature-icon-wrap">
                 <?= get_icon('truck', '', 22) ?>
             </div>
-            <h4>Giao Hàng Hỏa Tốc</h4>
-            <p>Vận chuyển toàn quốc 24-48h, đồng kiểm trước khi nhận hàng.</p>
+            <h4>Vận chuyển</h4>
+            <p>Xem phí và thời gian giao ở bước đặt hàng.</p>
         </div>
         <div class="feature-box">
             <div class="feature-icon-wrap">
-                <?= get_icon('shield-check', '', 22) ?>
+                <?= get_icon('tag', '', 22) ?>
             </div>
-            <h4>Chất Lượng Chuẩn Mực</h4>
-            <p>Vải sợi tự nhiên thoáng mát, không bai dão, chuẩn phom dáng.</p>
+            <h4>Thông tin sản phẩm</h4>
+            <p>Kiểm tra màu sắc, kích cỡ và tồn kho trước khi mua.</p>
         </div>
         <div class="feature-box">
             <div class="feature-icon-wrap">
                 <?= get_icon('refresh-cw', '', 22) ?>
             </div>
-            <h4>Đổi Trả 7 Ngày</h4>
-            <p>Đổi size tận nơi hoàn toàn miễn phí nếu không vừa vặn.</p>
+            <h4>Chính sách đổi trả</h4>
+            <p>Liên hệ để được hướng dẫn theo chính sách cửa hàng.</p>
         </div>
         <div class="feature-box">
             <div class="feature-icon-wrap">
-                <?= get_icon('sparkles', '', 22) ?>
+                <?= get_icon('user', '', 22) ?>
             </div>
-            <h4>Stylist Tư Vấn Riêng</h4>
-            <p>Tư vấn outfit chuẩn chiều cao, cân nặng & gu thẩm mỹ riêng.</p>
+            <h4>Tư vấn chọn size</h4>
+            <p>Gửi số đo để nhận gợi ý phù hợp.</p>
         </div>
     </div>
 </div>

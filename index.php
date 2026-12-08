@@ -60,6 +60,9 @@ if (!empty($_SESSION['cart'])) {
         $cart_count += $item['quantity'];
     }
 }
+if (session_status() === PHP_SESSION_ACTIVE) {
+    session_write_close();
+}
 
 // 3. Nhận diện bộ lọc: Danh mục, Từ khóa, Giới tính & Độ tuổi (Khảo sát)
 $category_filter = trim($_GET['cat'] ?? '');
@@ -105,16 +108,78 @@ if ($sort_by === 'price_asc') {
 // 4. Truy vấn sản phẩm Hot & Danh mục sản phẩm chính
 $sql_hot = "SELECT * FROM products " . ($where_sql ? "$where_sql AND is_hot = 1" : "WHERE is_hot = 1") . " ORDER BY id DESC LIMIT 8";
 $hot_products = $conn->query($sql_hot);
+$featured_products = [];
+if ($hot_products) {
+    while ($row = $hot_products->fetch_assoc()) {
+        $featured_products[] = $row;
+    }
+}
 
-$sql_all = "SELECT * FROM products " . ($where_sql ? "$where_sql" : "") . " $order_clause LIMIT 48";
+$show_featured = empty($search_query)
+    && empty($category_filter)
+    && $sort_by === 'newest'
+    && !empty($featured_products);
+$main_where_sql = $where_sql;
+if ($show_featured) {
+    $featured_ids = [];
+    foreach ($featured_products as $product) {
+        $featured_ids[] = (int) $product['id'];
+    }
+    $featured_exclusion = "id NOT IN (" . implode(',', $featured_ids) . ")";
+    $main_where_sql = $main_where_sql ? $main_where_sql . " AND " . $featured_exclusion : "WHERE " . $featured_exclusion;
+}
+
+$sql_all = "SELECT * FROM products " . ($main_where_sql ? "$main_where_sql" : "") . " $order_clause LIMIT 48";
 $all_products = $conn->query($sql_all);
-$total_matching = $all_products ? $all_products->num_rows : 0;
+$main_products = [];
+if ($all_products) {
+    while ($row = $all_products->fetch_assoc()) {
+        $main_products[] = $row;
+    }
+}
+
+$visible_featured_products = $show_featured ? $featured_products : [];
+$seen_product_names = [];
+$unique_featured_products = [];
+$unique_main_products = [];
+foreach ($visible_featured_products as $product) {
+    $name_key = trim(preg_replace('/\s+/u', ' ', (string) $product['name']));
+    if (isset($seen_product_names[$name_key])) {
+        continue;
+    }
+    $seen_product_names[$name_key] = true;
+    $unique_featured_products[] = $product;
+}
+foreach ($main_products as $product) {
+    $name_key = trim(preg_replace('/\s+/u', ' ', (string) $product['name']));
+    if (isset($seen_product_names[$name_key])) {
+        continue;
+    }
+    $seen_product_names[$name_key] = true;
+    $unique_main_products[] = $product;
+}
+$total_matching = count($unique_featured_products) + count($unique_main_products);
+$has_any_product = $total_matching > 0;
 
 // Lấy danh sách Voucher đang hoạt động
 $active_coupons = [];
-$cp_query = $conn->query("SELECT * FROM coupons ORDER BY value DESC LIMIT 8");
+$current_hour = (int) date('G');
+$current_date = date('Y-m-d');
+$cp_query = $conn->query("SELECT * FROM coupons ORDER BY value DESC");
 if ($cp_query) {
-    while ($cp = $cp_query->fetch_assoc()) $active_coupons[] = $cp;
+    while ($cp = $cp_query->fetch_assoc()) {
+        if ($cp['start_hour'] !== null && $cp['end_hour'] !== null
+            && ($current_hour < (int) $cp['start_hour'] || $current_hour >= (int) $cp['end_hour'])) {
+            continue;
+        }
+        if ($cp['valid_date'] !== null && $cp['valid_date'] !== $current_date) {
+            continue;
+        }
+        $active_coupons[] = $cp;
+        if (count($active_coupons) === 8) {
+            break;
+        }
+    }
 }
 
 // 5. Nạp Module Header, Survey Modal & Kho Voucher
@@ -124,7 +189,7 @@ require_once 'inc/voucher-modal.php';
 ?>
 
 <!-- Thông báo Toast -->
-<div id="toastNotification" class="toast-popup <?= $toast_msg ? 'show ' . (strpos($toast_msg, 'error:') === 0 ? 'toast-error' : 'toast-success') : '' ?>">
+<div id="toastNotification" class="toast-popup <?= $toast_msg ? 'show ' . (strpos($toast_msg, 'error:') === 0 ? 'toast-error' : 'toast-success') : '' ?>" role="status" aria-live="polite" aria-atomic="true">
     <span id="toastText"><?= $toast_msg ? htmlspecialchars(substr($toast_msg, strpos($toast_msg, ':') + 1)) : '' ?></span>
 </div>
 
@@ -146,7 +211,7 @@ require_once 'inc/voucher-modal.php';
                 ?>
             </b>
             <?php if (!empty($age_filter)): ?>
-                • <span style="color:var(--text-muted); font-size:12.5px;">
+                • <span class="preference-age">
                     <?php
                     if ($age_filter === 'kids') echo 'Dưới 18 tuổi';
                     elseif ($age_filter === 'young') echo '18 - 25 tuổi';
@@ -157,12 +222,12 @@ require_once 'inc/voucher-modal.php';
             <?php endif; ?>
         </span>
     </div>
-    <div style="display:flex; align-items:center; gap:8px;">
+    <div class="preference-actions">
         <button type="button" class="btn-change-pref" onclick="openSurveyModal()">
             <?= get_icon('refresh-cw', '', 12) ?>
             <span>Đổi sở thích</span>
         </button>
-        <a href="index.php?gender=all" class="btn-change-pref" style="text-decoration:none;">
+        <a href="index.php?gender=all" class="btn-change-pref">
             <span>Xem tất cả</span>
         </a>
     </div>
@@ -191,19 +256,19 @@ require_once 'inc/voucher-modal.php';
     <?php endif; ?>
 
     <!-- Flash Sale / Sản Phẩm Nổi Bật -->
-    <?php if (empty($search_query) && empty($category_filter) && $hot_products && $hot_products->num_rows > 0): ?>
-    <section class="flash-sale-section" style="margin-bottom: 32px;">
-        <div class="catalog-toolbar" style="margin-bottom: 16px;">
+    <?php if ($show_featured): ?>
+    <section class="flash-sale-section">
+        <div class="catalog-toolbar catalog-toolbar--featured">
             <div class="catalog-toolbar-left">
-                <span class="ticker-badge" style="background:#0f172a; padding:4px 8px;">TOP PICK</span>
-                <span style="font-size:15px; font-weight:700; color:var(--text-color);">Sản Phẩm Bán Chạy Trong Tuần</span>
+                <span class="ticker-badge">NỔI BẬT</span>
+                <span class="catalog-toolbar-title">Sản phẩm được chọn</span>
             </div>
-            <a href="index.php?sort=hot" style="font-size:13px; font-weight:600; color:var(--text-color); text-decoration:none;">Xem tất cả &rarr;</a>
+            <a href="index.php?sort=hot" class="catalog-link">Xem danh sách <?= get_icon('chevron-right', '', 16) ?></a>
         </div>
         <div class="grid">
-            <?php 
-            while ($row = $hot_products->fetch_assoc()) {
-                echo render_product_card($row, true);
+            <?php
+            foreach ($unique_featured_products as $row) {
+                echo render_product_card($row);
             }
             ?>
         </div>
@@ -213,7 +278,7 @@ require_once 'inc/voucher-modal.php';
     <!-- Thanh Sắp Xếp & Lọc Danh Mục Chính -->
     <div class="catalog-toolbar">
         <div class="catalog-toolbar-left">
-            <span style="font-weight:700; color:var(--text-color); font-size:15px;">
+            <span class="catalog-toolbar-title">
                 <?php
                 if (!empty($gender_filter) && $gender_filter === 'nam') echo 'Bộ Sưu Tập Nam';
                 elseif (!empty($gender_filter) && $gender_filter === 'nu') echo 'Bộ Sưu Tập Nữ';
@@ -227,9 +292,9 @@ require_once 'inc/voucher-modal.php';
         </div>
 
         <div class="catalog-sort-pills">
-            <span style="font-size: 13px; color: var(--text-muted); font-weight: 500;">Sắp xếp:</span>
+            <span class="catalog-sort-label">Sắp xếp</span>
             <a href="index.php?<?= http_build_query(array_merge($_GET, ['sort' => 'newest'])) ?>" class="sort-pill <?= $sort_by === 'newest' ? 'active' : '' ?>">Mới nhất</a>
-            <a href="index.php?<?= http_build_query(array_merge($_GET, ['sort' => 'hot'])) ?>" class="sort-pill <?= $sort_by === 'hot' ? 'active' : '' ?>">Bán chạy</a>
+            <a href="index.php?<?= http_build_query(array_merge($_GET, ['sort' => 'hot'])) ?>" class="sort-pill <?= $sort_by === 'hot' ? 'active' : '' ?>">Nổi bật</a>
             <a href="index.php?<?= http_build_query(array_merge($_GET, ['sort' => 'price_asc'])) ?>" class="sort-pill <?= $sort_by === 'price_asc' ? 'active' : '' ?>">Giá tăng dần</a>
             <a href="index.php?<?= http_build_query(array_merge($_GET, ['sort' => 'price_desc'])) ?>" class="sort-pill <?= $sort_by === 'price_desc' ? 'active' : '' ?>">Giá giảm dần</a>
         </div>
@@ -237,12 +302,10 @@ require_once 'inc/voucher-modal.php';
 
     <!-- Grid Sản Phẩm Chính -->
     <div class="grid">
-        <?php 
-        $has_any_product = false;
-        if ($all_products && $all_products->num_rows > 0): 
-            $has_any_product = true;
-            while ($row = $all_products->fetch_assoc()) {
-                echo render_product_card($row, false);
+        <?php
+        if (!empty($unique_main_products)):
+            foreach ($unique_main_products as $row) {
+                echo render_product_card($row);
             }
         endif; 
         ?>
@@ -251,12 +314,12 @@ require_once 'inc/voucher-modal.php';
     <!-- Trạng Thái Trống (Empty State) -->
     <?php if (!$has_any_product): ?>
         <div class="empty-state">
-            <div style="width:48px; height:48px; border-radius:50%; background:var(--bg-body); border:1px solid var(--border-color); display:inline-flex; align-items:center; justify-content:center; margin-bottom:16px;">
+            <div class="empty-state-icon" aria-hidden="true">
                 <?= get_icon('search', '', 22) ?>
             </div>
-            <h3 style="font-size: 18px; font-weight: 700; margin: 0 0 8px 0; color:var(--text-color);">Không tìm thấy sản phẩm phù hợp</h3>
-            <p style="color: var(--text-muted); font-size: 13.5px; margin: 0 0 20px 0;">Vui lòng thử tìm kiếm bằng từ khóa khác hoặc xóa bộ lọc để khám phá toàn bộ sản phẩm.</p>
-            <a href="index.php?gender=all" class="btn btn-buy" style="display:inline-flex; width:auto; padding:10px 24px; border-radius:8px;">Xem Tất Cả Sản Phẩm</a>
+            <h3>Không tìm thấy sản phẩm phù hợp</h3>
+            <p>Vui lòng thử tìm kiếm bằng từ khóa khác hoặc xóa bộ lọc để khám phá toàn bộ sản phẩm.</p>
+            <a href="index.php?gender=all" class="btn btn-buy">Xem tất cả sản phẩm</a>
         </div>
     <?php endif; ?>
 </main>

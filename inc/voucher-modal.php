@@ -1,244 +1,225 @@
 <?php
-/**
- * Modal Kho Voucher / Ví Voucher Ưu Đãi - Senior UI/UX Minimalist Standard
- */
 if (!isset($conn)) return;
 
-// Lấy danh sách tất cả mã giảm giá
 $all_vault_coupons = [];
+$current_voucher_hour = (int)date('G');
+$current_voucher_date = date('Y-m-d');
 $c_res = $conn->query("SELECT * FROM coupons ORDER BY is_flash_sale DESC, value DESC");
+$voucher_query_failed = !$c_res;
 if ($c_res) {
-    while ($r = $c_res->fetch_assoc()) {
-        $all_vault_coupons[] = $r;
+    while ($row = $c_res->fetch_assoc()) {
+        $all_vault_coupons[] = $row;
     }
 }
 ?>
 
-<div class="voucher-vault-overlay" id="voucherVaultOverlay" onclick="closeVoucherVaultModal(event)">
-    <div class="voucher-vault-card" id="voucherVaultCard" onclick="event.stopPropagation()">
-        <!-- Nút đóng Modal -->
-        <button type="button" class="voucher-vault-close" onclick="closeVoucherVaultModalDirect()" aria-label="Đóng kho voucher">
+<div class="voucher-vault-overlay" id="voucherVaultOverlay" aria-hidden="true" onclick="closeVoucherVaultModal(event)">
+    <section class="voucher-vault-card" id="voucherVaultCard" role="dialog" aria-modal="true" aria-labelledby="voucherVaultTitle">
+        <button type="button" class="voucher-vault-close" id="voucherVaultClose" onclick="closeVoucherVaultModalDirect()" aria-label="Đóng danh sách voucher">
             <?= get_icon('x', '', 18) ?>
         </button>
 
-        <!-- Tiêu đề Kho Voucher -->
-        <div class="voucher-vault-header">
-            <div class="vv-badge">
-                <?= get_icon('ticket', '', 14) ?>
-                <span>KHO VOUCHER KHÁCH HÀNG</span>
-            </div>
-            <h3 class="vv-title">Ưu đãi dành riêng cho bạn</h3>
-            <p class="vv-desc">Lưu mã vào ví hoặc chọn “Dùng Ngay” để áp dụng giảm giá cho đơn hàng.</p>
+        <header class="voucher-vault-header">
+            <p class="vv-eyebrow">MÃ ƯU ĐÃI</p>
+            <h2 class="vv-title" id="voucherVaultTitle">Chọn voucher</h2>
+            <p class="vv-desc">Chọn mã phù hợp với giá trị đơn hàng. Mã chưa đủ điều kiện sẽ không thể áp dụng.</p>
+        </header>
 
-            <!-- Bộ lọc Tab -->
-            <div class="vv-tabs">
-                <button type="button" class="vv-tab-btn active" data-tab="all" onclick="filterVoucherTab('all', this)">
-                    <?= get_icon('grid', '', 14) ?>
-                    <span>Tất Cả (<?= count($all_vault_coupons) ?>)</span>
-                </button>
-                <button type="button" class="vv-tab-btn" data-tab="vip" onclick="filterVoucherTab('vip', this)">
-                    <?= get_icon('sparkles', '', 14) ?>
-                    <span>Đơn VIP Từ 500K</span>
-                </button>
-                <button type="button" class="vv-tab-btn" data-tab="freeship" onclick="filterVoucherTab('freeship', this)">
-                    <?= get_icon('truck', '', 14) ?>
-                    <span>Freeship</span>
-                </button>
-                <button type="button" class="vv-tab-btn" data-tab="flash" onclick="filterVoucherTab('flash', this)">
-                    <?= get_icon('clock', '', 14) ?>
-                    <span>Khung Giờ Sale</span>
-                </button>
-            </div>
+        <div class="voucher-vault-body">
+            <?php if ($voucher_query_failed): ?>
+                <div class="vv-empty-state" role="alert">
+                    <strong>Không tải được danh sách voucher</strong>
+                    <span>Vui lòng đóng cửa sổ và thử lại sau.</span>
+                </div>
+            <?php elseif (empty($all_vault_coupons)): ?>
+                <div class="vv-empty-state">
+                    <span class="vv-empty-icon"><?= get_icon('ticket', '', 20) ?></span>
+                    <strong>Hiện chưa có voucher</strong>
+                    <span>Vui lòng quay lại sau.</span>
+                </div>
+            <?php else: ?>
+                <div class="vv-table-wrap">
+                    <table class="vv-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Mã</th>
+                                <th scope="col">Ưu đãi</th>
+                                <th scope="col">Điều kiện</th>
+                                <th scope="col">Hiệu lực</th>
+                                <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($all_vault_coupons as $coupon): ?>
+                                <?php
+                                    $code = strtoupper((string)$coupon['code']);
+                                    $value = $coupon['type'] === 'percent'
+                                        ? rtrim(rtrim(number_format((float)$coupon['value'], 2, '.', ''), '0'), '.') . '%'
+                                        : number_format((float)$coupon['value'], 0, ',', '.') . 'đ';
+                                    $min_order = (float)($coupon['min_order'] ?? 0);
+                                    $available = true;
+                                    $availability_label = 'Đang áp dụng';
+
+                                    if ($coupon['start_hour'] !== null && $coupon['end_hour'] !== null
+                                        && ($current_voucher_hour < (int)$coupon['start_hour'] || $current_voucher_hour >= (int)$coupon['end_hour'])) {
+                                        $available = false;
+                                        $availability_label = 'Áp dụng ' . $coupon['start_hour'] . ':00–' . $coupon['end_hour'] . ':00';
+                                    }
+                                    if ($coupon['valid_date'] !== null && $coupon['valid_date'] !== $current_voucher_date) {
+                                        $available = false;
+                                        $valid_timestamp = strtotime($coupon['valid_date']);
+                                        $availability_label = ($valid_timestamp && $coupon['valid_date'] < $current_voucher_date ? 'Đã hết hạn ' : 'Áp dụng ngày ')
+                                            . date('d/m/Y', $valid_timestamp ?: time());
+                                    }
+
+                                    $description = trim(preg_replace(
+                                        '/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]/u',
+                                        '',
+                                        (string)($coupon['description'] ?? '')
+                                    ));
+                                ?>
+                                <tr
+                                    class="vv-table-row"
+                                    data-code="<?= htmlspecialchars($code, ENT_QUOTES, 'UTF-8') ?>"
+                                    data-min-order="<?= htmlspecialchars((string)$min_order, ENT_QUOTES, 'UTF-8') ?>"
+                                    data-available="<?= $available ? 'true' : 'false' ?>"
+                                    data-availability-label="<?= htmlspecialchars($availability_label, ENT_QUOTES, 'UTF-8') ?>"
+                                >
+                                    <td data-label="Mã">
+                                        <span class="vv-code"><?= htmlspecialchars($code, ENT_QUOTES, 'UTF-8') ?></span>
+                                    </td>
+                                    <td data-label="Ưu đãi">
+                                        <strong class="vv-value"><?= htmlspecialchars($value, ENT_QUOTES, 'UTF-8') ?></strong>
+                                        <span class="vv-description"><?= htmlspecialchars($description, ENT_QUOTES, 'UTF-8') ?></span>
+                                    </td>
+                                    <td data-label="Điều kiện">
+                                        <span class="vv-condition">Đơn từ <?= number_format($min_order, 0, ',', '.') ?>đ</span>
+                                    </td>
+                                    <td data-label="Hiệu lực">
+                                        <span class="vv-availability <?= $available ? 'is-available' : 'is-unavailable' ?>">
+                                            <?= htmlspecialchars($availability_label, ENT_QUOTES, 'UTF-8') ?>
+                                        </span>
+                                    </td>
+                                    <td class="vv-action-cell" data-label="Thao tác">
+                                        <button type="button" class="vv-btn-use" data-voucher-use="<?= htmlspecialchars($code, ENT_QUOTES, 'UTF-8') ?>" <?= $available ? '' : 'disabled' ?>>
+                                            Chọn mã
+                                        </button>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
         </div>
 
-        <!-- Danh Sách Voucher -->
-        <div class="voucher-vault-body" id="voucherVaultList">
-            <?php foreach ($all_vault_coupons as $c): 
-                $code = strtoupper($c['code']);
-                $val_display = $c['type'] === 'percent' ? ($c['value'] . '%') : (number_format($c['value'], 0, ',', '.') . 'đ');
-                $min_val = floatval($c['min_order']);
-                $min_text = $min_val > 0 ? ('Đơn từ ' . number_format($min_val / 1000, 0, ',', '.') . 'k') : 'Mọi đơn hàng';
-
-                // Phân loại danh mục
-                $cat = 'all';
-                if ($code === 'VIP100K' || $code === 'VIP50K' || $min_val >= 500000) {
-                    $cat .= ' vip';
-                }
-                if ($code === 'FREESHIP' || stripos($c['description'], 'ship') !== false) {
-                    $cat .= ' freeship';
-                }
-                if (intval($c['is_flash_sale']) === 1 || $c['start_hour'] !== null) {
-                    $cat .= ' flash';
-                }
-            ?>
-            <div class="vv-ticket-card" data-category="<?= $cat ?>" data-code="<?= $code ?>">
-                <!-- Cột trái: Giá trị giảm -->
-                <div class="vv-ticket-left">
-                    <span class="vv-ticket-type"><?= $c['type'] === 'percent' ? 'CHIẾT KHẤU' : 'GIẢM NGAY' ?></span>
-                    <span class="vv-ticket-val"><?= $val_display ?></span>
-                    <span class="vv-ticket-min"><?= $min_text ?></span>
-                </div>
-
-                <!-- Cột giữa: Chi tiết điều kiện -->
-                <div class="vv-ticket-center">
-                    <div class="vv-ticket-head">
-                        <span class="vv-code-badge" onclick="copyVoucherCode('<?= $code ?>')" title="Bấm để sao chép mã">
-                            <?= $code ?>
-                            <?= get_icon('copy', '', 11) ?>
-                        </span>
-                        <?php if ($code === 'VIP100K'): ?>
-                            <span class="vv-pill-highlight">ƯU ĐÃI ĐẶC BIỆT</span>
-                        <?php elseif ($code === 'VIP50K'): ?>
-                            <span class="vv-pill-highlight">VIP KHÁCH QUEN</span>
-                        <?php elseif ($c['is_flash_sale']): ?>
-                            <span class="vv-pill-flash">GIỜ VÀNG</span>
-                        <?php endif; ?>
-                    </div>
-
-                    <div class="vv-ticket-desc"><?= htmlspecialchars($c['description'] ?: "Áp dụng giảm $val_display cho đơn hàng.") ?></div>
-
-                    <div class="vv-ticket-meta">
-                        <span class="vv-meta-item">
-                            <?= get_icon('tag', '', 12) ?>
-                            <span>Đơn tối thiểu: <b><?= number_format($min_val, 0, ',', '.') ?> VNĐ</b></span>
-                        </span>
-                        <?php if ($c['start_hour'] !== null && $c['end_hour'] !== null): ?>
-                            <span class="vv-meta-item">
-                                <?= get_icon('clock', '', 12) ?>
-                                <span>Khung giờ: <?= $c['start_hour'] ?>h - <?= $c['end_hour'] ?>h</span>
-                            </span>
-                        <?php endif; ?>
-                    </div>
-                </div>
-
-                <!-- Cột phải: Nút Thao tác -->
-                <div class="vv-ticket-right">
-                    <button type="button" class="vv-btn-use" onclick="useVoucherDirect('<?= $code ?>')">
-                        Dùng Ngay
-                    </button>
-                    <button type="button" class="vv-btn-save" onclick="saveVoucherToWallet(this, '<?= $code ?>')">
-                        <?= get_icon('copy', '', 12) ?>
-                        <span>Lưu Mã</span>
-                    </button>
-                </div>
-            </div>
-            <?php endforeach; ?>
-        </div>
-
-        <!-- Footer Modal -->
-        <div class="voucher-vault-footer">
-            <div class="vv-footer-note">
+        <footer class="voucher-vault-footer">
+            <p class="vv-footer-note">
                 <?= get_icon('shield-check', '', 14) ?>
-                <span>Mỗi đơn hàng được áp dụng 01 mã voucher ưu đãi cao nhất khi thanh toán.</span>
-            </div>
+                <span>Điều kiện cuối cùng được xác nhận khi kiểm tra mã.</span>
+            </p>
             <button type="button" class="vv-btn-close-bottom" onclick="closeVoucherVaultModalDirect()">Đóng</button>
-        </div>
-    </div>
+        </footer>
+    </section>
 </div>
 
 <script>
-// Quản lý Modal Kho Voucher
-function openVoucherVaultModal() {
-    const overlay = document.getElementById('voucherVaultOverlay');
-    if (overlay) {
-        overlay.classList.add('active');
-        document.body.style.overflow = 'hidden';
-        checkSavedVouchersState();
-    }
-}
+    let voucherPreviousFocus = null;
 
-function closeVoucherVaultModalDirect() {
-    const overlay = document.getElementById('voucherVaultOverlay');
-    if (overlay) {
-        overlay.classList.remove('active');
-        document.body.style.overflow = '';
-    }
-}
+    function updateVoucherEligibility() {
+        const orderTotal = typeof baseProductTotal === 'undefined' ? 0 : Number(baseProductTotal);
+        document.querySelectorAll('.vv-table-row[data-code]').forEach(row => {
+            const minOrder = Number(row.dataset.minOrder) || 0;
+            const available = row.dataset.available === 'true';
+            const button = row.querySelector('[data-voucher-use]');
+            const status = row.querySelector('.vv-availability');
+            const meetsMinimum = orderTotal >= minOrder;
 
-function closeVoucherVaultModal(e) {
-    if (e.target && e.target.id === 'voucherVaultOverlay') {
-        closeVoucherVaultModalDirect();
-    }
-}
-
-// Chuyển Tab phân loại trong Kho Voucher
-function filterVoucherTab(tab, btn) {
-    document.querySelectorAll('.vv-tab-btn').forEach(b => b.classList.remove('active'));
-    if (btn) btn.classList.add('active');
-
-    const cards = document.querySelectorAll('.vv-ticket-card');
-    cards.forEach(card => {
-        const cat = card.getAttribute('data-category') || '';
-        if (tab === 'all' || cat.includes(tab)) {
-            card.style.display = 'grid';
-        } else {
-            card.style.display = 'none';
-        }
-    });
-}
-
-// Lưu mã voucher vào localStorage
-function saveVoucherToWallet(btn, code) {
-    let saved = [];
-    try {
-        saved = JSON.parse(localStorage.getItem('saved_vouchers') || '[]');
-    } catch(e) { saved = []; }
-
-    if (!saved.includes(code)) {
-        saved.push(code);
-        localStorage.setItem('saved_vouchers', JSON.stringify(saved));
-    }
-
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(code).catch(() => {});
-    }
-
-    btn.classList.add('saved');
-    btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> <span>Đã Lưu</span>`;
-
-    if (typeof showToast === 'function') {
-        showToast('Đã lưu mã ' + code + ' vào ví voucher của bạn!', 'success');
-    }
-}
-
-function copyVoucherCode(code) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(code).then(() => {
-            if (typeof showToast === 'function') {
-                showToast('Đã sao chép mã ' + code, 'success');
+            if (!available) {
+                row.classList.add('is-unavailable');
+                if (status) status.textContent = row.dataset.availabilityLabel;
+            } else if (!meetsMinimum) {
+                row.classList.add('is-unavailable');
+                if (status) status.textContent = 'Chưa đạt đơn tối thiểu';
+            } else {
+                row.classList.remove('is-unavailable');
+                if (status) status.textContent = 'Đang áp dụng';
             }
+
+            if (button) button.disabled = !available || !meetsMinimum;
         });
     }
-}
 
-// Kiểm tra trạng thái mã đã lưu
-function checkSavedVouchersState() {
-    let saved = [];
-    try {
-        saved = JSON.parse(localStorage.getItem('saved_vouchers') || '[]');
-    } catch(e) { saved = []; }
+    function openVoucherVaultModal() {
+        const overlay = document.getElementById('voucherVaultOverlay');
+        if (!overlay) return;
 
-    document.querySelectorAll('.vv-ticket-card').forEach(card => {
-        const code = card.getAttribute('data-code');
-        const saveBtn = card.querySelector('.vv-btn-save');
-        if (saveBtn && saved.includes(code)) {
-            saveBtn.classList.add('saved');
-            saveBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> <span>Đã Lưu</span>`;
+        voucherPreviousFocus = document.activeElement;
+        updateVoucherEligibility();
+        overlay.classList.add('active');
+        overlay.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        document.getElementById('voucherVaultClose').focus();
+    }
+
+    function closeVoucherVaultModalDirect() {
+        const overlay = document.getElementById('voucherVaultOverlay');
+        if (!overlay || !overlay.classList.contains('active')) return;
+
+        overlay.classList.remove('active');
+        overlay.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+        if (voucherPreviousFocus && typeof voucherPreviousFocus.focus === 'function') {
+            voucherPreviousFocus.focus();
+        }
+    }
+
+    function closeVoucherVaultModal(event) {
+        if (event.target && event.target.id === 'voucherVaultOverlay') {
+            closeVoucherVaultModalDirect();
+        }
+    }
+
+    function useVoucherDirect(code) {
+        const row = Array.from(document.querySelectorAll('.vv-table-row[data-code]'))
+            .find(item => item.dataset.code === code);
+        const button = row ? row.querySelector('[data-voucher-use]') : null;
+        const input = document.getElementById('couponCodeInput');
+
+        if (!button || button.disabled || !input) return;
+        input.value = code;
+        closeVoucherVaultModalDirect();
+        applyCoupon();
+    }
+
+    document.addEventListener('click', event => {
+        const button = event.target.closest('[data-voucher-use]');
+        if (button && !button.disabled) {
+            useVoucherDirect(button.dataset.voucherUse);
         }
     });
-}
 
-// Dùng ngay voucher: Chuyển hướng tới cart.php kèm tham số coupon
-function useVoucherDirect(code) {
-    closeVoucherVaultModalDirect();
-    window.location.href = 'cart.php?coupon=' + encodeURIComponent(code);
-}
+    document.addEventListener('keydown', event => {
+        const overlay = document.getElementById('voucherVaultOverlay');
+        if (!overlay || !overlay.classList.contains('active')) return;
 
-// Đóng modal bằng phím ESC
-document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape') {
-        closeVoucherVaultModalDirect();
-    }
-});
+        if (event.key === 'Escape') {
+            closeVoucherVaultModalDirect();
+            return;
+        }
+
+        if (event.key === 'Tab') {
+            const focusable = overlay.querySelectorAll('button:not(:disabled), [href], input:not(:disabled), [tabindex]:not([tabindex="-1"])');
+            if (!focusable.length) return;
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        }
+    });
 </script>
-
