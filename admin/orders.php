@@ -66,12 +66,19 @@ $csrfToken = admin_csrf_token();
 const modal = document.getElementById('orderModal');
 const detailContent = document.getElementById('orderDetailContent');
 const orderCsrfToken = <?= json_encode($csrfToken) ?>;
+async function readJsonResponse(response) {
+    try {
+        return await response.json();
+    } catch (error) {
+        throw new Error('Máy chủ trả về dữ liệu không hợp lệ. Hãy tải lại trang và thử lại.');
+    }
+}
 document.querySelectorAll('.order-detail').forEach(button => button.addEventListener('click', async () => {
     detailContent.innerHTML = '<p class="empty">Đang tải chi tiết...</p>';
     modal.classList.add('open');
     try {
         const response = await fetch('ajax/order_detail.php?id=' + encodeURIComponent(button.dataset.id), {headers:{'Accept':'application/json'}});
-        const result = await response.json();
+        const result = await readJsonResponse(response);
         if (!response.ok || !result.success) throw new Error(result.message || 'Không thể tải đơn hàng.');
         const o = result.order;
         const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));
@@ -93,7 +100,7 @@ document.querySelectorAll('.order-status').forEach(select => select.addEventList
     const body = new URLSearchParams({csrf_token:orderCsrfToken,order_id:select.dataset.id,status:select.value});
     try {
         const response = await fetch('ajax/update_order.php', {method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json'},body});
-        const result = await response.json();
+        const result = await readJsonResponse(response);
         if (!response.ok || !result.success) throw new Error(result.message || 'Không thể cập nhật trạng thái.');
         select.dataset.current = select.value;
         if (select.value === 'Đã hủy') select.disabled = true;

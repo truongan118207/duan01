@@ -54,7 +54,7 @@ if ($conn->connect_error) {
 $conn->set_charset("utf8mb4");
 
 // Chỉ chạy Auto-Migration một lần (tránh lặp lại DDL/SHOW/COUNT trên mọi HTTP request)
-$schema_flag = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'shop_quan_ao_schema_v9.flag';
+$schema_flag = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'shop_quan_ao_schema_v10.flag';
 $db_ready = file_exists($schema_flag) && @$conn->select_db($db);
 
 if (!$db_ready) {
@@ -105,6 +105,16 @@ $conn->query("CREATE TABLE IF NOT EXISTS `orders` (
 $check_status_col = $conn->query("SHOW COLUMNS FROM `orders` LIKE 'status'");
 if ($check_status_col && $check_status_col->num_rows == 0) {
     $conn->query("ALTER TABLE `orders` ADD COLUMN `status` VARCHAR(50) DEFAULT 'Chờ xác nhận' AFTER `total_amount`");
+}
+$order_columns = [
+    'coupon_code' => "ADD COLUMN `coupon_code` VARCHAR(50) NULL DEFAULT NULL",
+    'discount_amount' => "ADD COLUMN `discount_amount` DECIMAL(12, 2) NOT NULL DEFAULT 0",
+];
+foreach ($order_columns as $column => $definition) {
+    $check_column = $conn->query("SHOW COLUMNS FROM `orders` LIKE '" . $conn->real_escape_string($column) . "'");
+    if ($check_column && $check_column->num_rows === 0) {
+        $conn->query("ALTER TABLE `orders` $definition");
+    }
 }
 
 $conn->query("CREATE TABLE IF NOT EXISTS `coupons` (
