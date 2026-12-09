@@ -1,10 +1,10 @@
 <?php
 /**
- * Helper render SVG icons chuẩn Lucide / Heroicons (nét mảnh, không dùng emoji)
+ * Helper render SVG icons chuẩn Lucide / Heroicons (nét mảnh 1.5px, không dùng emoji)
  */
 function get_icon($name, $class = '', $size = 18) {
-    $strokeWidth = '1.75';
-    $attrs = "width=\"{$size}\" height=\"{$size}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"{$strokeWidth}\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide-icon {$class}\"";
+    $strokeWidth = '1.5';
+    $attrs = "width=\"{$size}\" height=\"{$size}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"{$strokeWidth}\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide-icon {$class}\" aria-hidden=\"true\"";
 
     switch ($name) {
         case 'search':
@@ -73,6 +73,14 @@ function get_icon($name, $class = '', $size = 18) {
             return "<svg {$attrs}><polygon points=\"12 2 2 7 12 12 22 7 12 2\"/><polyline points=\"2 17 12 22 22 17\"/><polyline points=\"2 12 12 17 22 12\"/></svg>";
         case 'package':
             return "<svg {$attrs}><path d=\"m7.5 4.27 9 5.15\"/><polyline points=\"21 8 21 16 12 21 3 16 3 8\"/><path d=\"m3.3 7 8.7 5 8.7-5\"/><path d=\"M12 22V12\"/></svg>";
+        case 'map-pin':
+            return "<svg {$attrs}><path d=\"M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/></svg>";
+        case 'mail':
+            return "<svg {$attrs}><rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\"/><path d=\"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7\"/></svg>";
+        case 'alert-circle':
+            return "<svg {$attrs}><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/></svg>";
+        case 'check-circle':
+            return "<svg {$attrs}><path d=\"M22 11.08V12a10 10 0 1 1-5.93-9.14\"/><polyline points=\"22 4 12 14.01 9 11.01\"/></svg>";
         default:
             return "<svg {$attrs}><circle cx=\"12\" cy=\"12\" r=\"10\"/></svg>";
     }

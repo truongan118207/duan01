@@ -483,6 +483,7 @@
     });
 </script>
 
+<?php require_once __DIR__ . '/consultation-chat.php'; ?>
 </body>
 </html>
 

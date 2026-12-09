@@ -66,9 +66,9 @@ function openModal(product, actionType) {
     const footer = document.getElementById('modalFooterBtns');
     footer.innerHTML = '';
     if (actionType === 'cart') {
-        footer.innerHTML = '<button type="button" onclick="submitAddToCartAjax()" class="btn-confirm-cart">🛒 Thêm Vào Giỏ Hàng (Ajax)</button>';
+        footer.innerHTML = '<button type="button" onclick="submitAddToCartAjax()" class="btn-confirm-cart">Thêm Vào Giỏ Hàng</button>';
     } else {
-        footer.innerHTML = '<button type="submit" name="buy_now_modal" class="btn-confirm-buy">⚡ Mua Ngay Bây Giờ</button>';
+        footer.innerHTML = '<button type="submit" name="buy_now_modal" class="btn-confirm-buy">Mua Ngay</button>';
     }
 
     document.getElementById('productModalOverlay').classList.add('active');
@@ -98,13 +98,13 @@ function submitAddToCartAjax() {
     .then(data => {
         closeModalDirect();
         if (data.status === 'success') {
-            showToast('🎉 ' + data.message, 'success');
+            showToast(data.message, 'success');
             animateProductToCart(sourceRect, sourceImage, () => {
                 // Cập nhật số lượng giỏ hàng khi sản phẩm chạm giỏ
                 updateCartBadge(data.total_count);
             });
         } else {
-            showToast('⚠️ ' + data.message, 'error');
+            showToast(data.message, 'error');
         }
     })
     .catch(err => {

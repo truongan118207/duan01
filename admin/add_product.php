@@ -1,6 +1,8 @@
 <?php
 require_once '../config.php';
 require_once 'auth.php';
+header('Location: products.php');
+exit;
 
 $error = "";
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -57,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <div class="form-card">
     <div class="form-header">
-        <h2>➕ Thêm Sản Phẩm Mới</h2>
+        <h2>Thêm Sản Phẩm Mới</h2>
     </div>
 
     <?php if ($error): ?>
@@ -114,7 +116,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <div class="checkbox-group">
             <input type="checkbox" name="is_hot" id="is_hot" value="1">
-            <label for="is_hot" style="cursor:pointer; font-weight: 600;">🔥 Đặt làm Sản Phẩm Bán Chạy (Hot)</label>
+            <label for="is_hot" style="cursor:pointer; font-weight: 600;">Đặt làm Sản Phẩm Bán Chạy (Hot)</label>
         </div>
 
         <div class="form-group">

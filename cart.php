@@ -43,9 +43,16 @@ if (isset($_GET['action']) && $_GET['action'] === 'clear') {
 // Tính tổng tiền sản phẩm
 $product_total = 0;
 $total_items = 0;
-foreach ($_SESSION['cart'] as $item) {
+foreach ($_SESSION['cart'] as $cart_key => $item) {
     $product_total += $item['price'] * $item['quantity'];
     $total_items += $item['quantity'];
+}
+$shippingSettings = ['shipping_fee' => 20000, 'free_shipping_threshold' => 500000];
+$shippingSettingsResult = $conn->query("SELECT setting_key, setting_value FROM settings WHERE setting_key IN ('shipping_fee', 'free_shipping_threshold')");
+if ($shippingSettingsResult) {
+    while ($setting = $shippingSettingsResult->fetch_assoc()) {
+        $shippingSettings[$setting['setting_key']] = max(0, (float)$setting['setting_value']);
+    }
 }
 
 // Xử lý Đặt hàng
@@ -60,8 +67,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
         $phone        = trim($_POST['phone'] ?? '');
         $address      = trim($_POST['address'] ?? '');
         $payment      = trim($_POST['payment_method'] ?? 'Thanh toán khi nhận hàng (COD)');
-        $shipping_fee = floatval($_POST['shipping_fee'] ?? 20000);
-        $discount     = floatval($_POST['discount_applied'] ?? 0);
+        $submittedShippingFee = filter_var($_POST['shipping_fee'] ?? null, FILTER_VALIDATE_FLOAT);
+        $shipping_fee = $submittedShippingFee === false || $submittedShippingFee === null
+            ? $shippingSettings['shipping_fee']
+            : max(0, min(100000, (float)$submittedShippingFee));
+        $couponCode = strtoupper(trim($_POST['coupon_code'] ?? ''));
+        $discount = 0.0;
 
         if ($fullname === '' || $phone === '' || $address === '') {
             $error_checkout = "Vui lòng điền đầy đủ họ tên, số điện thoại và địa chỉ nhận hàng!";
@@ -71,7 +82,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
 
                 // Gom số lượng theo từng sản phẩm để không khóa/khấu trừ hai lần sai.
                 $cart_by_product = [];
-                foreach ($_SESSION['cart'] as $item) {
+                foreach ($_SESSION['cart'] as $cart_key => $item) {
                     $p_id = intval($item['id']);
                     $p_qty = intval($item['quantity']);
                     if ($p_id <= 0 || $p_qty <= 0) {
@@ -81,7 +92,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
                         $cart_by_product[$p_id] = ['quantity' => 0, 'items' => []];
                     }
                     $cart_by_product[$p_id]['quantity'] += $p_qty;
-                    $cart_by_product[$p_id]['items'][] = $item;
+                    $cart_by_product[$p_id]['items'][] = ['cart_key' => $cart_key, 'item' => $item];
                 }
 
                 // Lấy ID theo thứ tự để khóa dòng dữ liệu nhất quán, hạn chế deadlock.
@@ -112,6 +123,44 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
                 unset($cart_group);
                 $lock_stmt->close();
 
+                $locked_variants = [];
+                $cart_variant_ids = [];
+                $variant_stmt = $conn->prepare("SELECT id, size, color, stock FROM product_variants WHERE product_id = ? ORDER BY id FOR UPDATE");
+                foreach ($cart_by_product as $p_id => $cart_group) {
+                    $variant_stmt->bind_param("i", $p_id);
+                    $variant_stmt->execute();
+                    $variant_result = $variant_stmt->get_result();
+                    $available_variants = [];
+                    while ($variant = $variant_result->fetch_assoc()) {
+                        $available_variants[$variant['size'] . "\0" . $variant['color']] = $variant;
+                    }
+                    if (!$available_variants) {
+                        continue;
+                    }
+                    foreach ($cart_group['items'] as $cart_entry) {
+                        $cart_item = $cart_entry['item'];
+                        $variant_key = trim($cart_item['size'] ?? 'M') . "\0" . trim($cart_item['color'] ?? 'Mặc định');
+                        if (!isset($available_variants[$variant_key])) {
+                            throw new Exception("Biến thể vừa chọn không còn kinh doanh.");
+                        }
+                        $variant_id = (int)$available_variants[$variant_key]['id'];
+                        if (!isset($locked_variants[$variant_id])) {
+                            $locked_variants[$variant_id] = [
+                                'product_id' => $p_id,
+                                'stock' => (int)$available_variants[$variant_key]['stock'],
+                                'quantity' => 0
+                            ];
+                        }
+                        $locked_variants[$variant_id]['quantity'] += (int)$cart_item['quantity'];
+                        $cart_variant_ids[$cart_entry['cart_key']] = $variant_id;
+                    }
+                }
+                $variant_stmt->close();
+                foreach ($locked_variants as $variant_id => $variant) {
+                    if ($variant['stock'] < $variant['quantity']) {
+                        throw new Exception("Biến thể vừa chọn không đủ tồn kho.");
+                    }
+                }
                 // Sau khi dòng được khóa, cập nhật tồn kho ngay trong cùng transaction.
                 $stock_stmt = $conn->prepare("UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?");
                 foreach ($cart_by_product as $p_id => $cart_group) {
@@ -122,18 +171,59 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
                     }
                 }
                 $stock_stmt->close();
+                $variant_stock_stmt = $conn->prepare("UPDATE product_variants SET stock = stock - ? WHERE id = ? AND stock >= ?");
+                foreach ($locked_variants as $variant_id => $variant) {
+                    $variant_quantity = (int)$variant['quantity'];
+                    $variant_stock_stmt->bind_param("iii", $variant_quantity, $variant_id, $variant_quantity);
+                    if (!$variant_stock_stmt->execute() || $variant_stock_stmt->affected_rows !== 1) {
+                        throw new Exception("Biến thể vừa chọn không đủ tồn kho.");
+                    }
+                }
+                $variant_stock_stmt->close();
 
+                $carrier = trim($_POST['carrier'] ?? '');
+                if ($server_product_total >= $shippingSettings['free_shipping_threshold'] && $carrier !== 'express') {
+                    $shipping_fee = 0;
+                } else {
+                    $shipping_fee = max($shippingSettings['shipping_fee'], $shipping_fee);
+                }
+                if ($couponCode !== '') {
+                    $couponStmt = $conn->prepare('SELECT id, type, value, min_order, usage_limit, used_count, expires_at, valid_date, start_hour, end_hour FROM coupons WHERE UPPER(code) = ? LIMIT 1 FOR UPDATE');
+                    $couponStmt->bind_param('s', $couponCode);
+                    $couponStmt->execute();
+                    $coupon = $couponStmt->get_result()->fetch_assoc();
+                    if (!$coupon || ($coupon['usage_limit'] !== null && (int)$coupon['used_count'] >= (int)$coupon['usage_limit'])
+                        || (!empty($coupon['expires_at']) && $coupon['expires_at'] < date('Y-m-d'))
+                        || (!empty($coupon['valid_date']) && $coupon['valid_date'] !== date('Y-m-d'))
+                        || ($coupon['start_hour'] !== null && (int)date('G') < (int)$coupon['start_hour'])
+                        || ($coupon['end_hour'] !== null && (int)date('G') >= (int)$coupon['end_hour'])
+                        || $server_product_total < (float)$coupon['min_order']) {
+                        throw new Exception('Mã giảm giá không còn hợp lệ hoặc không đạt điều kiện áp dụng.');
+                    }
+                    $discount = $coupon['type'] === 'percent'
+                        ? ($server_product_total * (float)$coupon['value'] / 100)
+                        : (float)$coupon['value'];
+                    $discount = min($discount, $server_product_total);
+                    $useCoupon = $conn->prepare('UPDATE coupons SET used_count = used_count + 1 WHERE id = ? AND (usage_limit IS NULL OR used_count < usage_limit)');
+                    $couponId = (int)$coupon['id'];
+                    $useCoupon->bind_param('i', $couponId);
+                    if (!$useCoupon->execute() || $useCoupon->affected_rows !== 1) {
+                        throw new Exception('Mã giảm giá vừa hết lượt sử dụng.');
+                    }
+                } else {
+                    $couponCode = '';
+                }
                 $total_amount = max(0, $server_product_total + $shipping_fee - $discount);
-                $stmt = $conn->prepare("INSERT INTO orders (fullname, phone, address, payment_method, shipping_fee, total_amount, status) VALUES (?, ?, ?, ?, ?, ?, 'Chờ xác nhận')");
-                $stmt->bind_param("ssssdd", $fullname, $phone, $address, $payment, $shipping_fee, $total_amount);
+                $stmt = $conn->prepare("INSERT INTO orders (fullname, phone, address, payment_method, shipping_fee, total_amount, coupon_code, discount_amount, status) VALUES (?, ?, ?, ?, ?, ?, NULLIF(?, ''), ?, 'Chờ xác nhận')");
+                $stmt->bind_param("ssssddsd", $fullname, $phone, $address, $payment, $shipping_fee, $total_amount, $couponCode, $discount);
                 if (!$stmt->execute()) {
                     throw new Exception("Có lỗi xảy ra khi tạo đơn hàng.");
                 }
                 $order_id = $conn->insert_id;
                 $stmt->close();
 
-                $detail_stmt = $conn->prepare("INSERT INTO order_details (order_id, product_name, price, quantity, size, color, subtotal) VALUES (?, ?, ?, ?, ?, ?, ?)");
-                foreach ($_SESSION['cart'] as $item) {
+                $detail_stmt = $conn->prepare("INSERT INTO order_details (order_id, product_id, variant_id, product_name, price, quantity, size, color, subtotal) VALUES (?, ?, NULLIF(?, 0), ?, ?, ?, ?, ?, ?)");
+                foreach ($_SESSION['cart'] as $cart_key => $item) {
                     $p_id = intval($item['id']);
                     $p_qty = intval($item['quantity']);
                     $p_name = $locked_products[$p_id]['name'];
@@ -141,15 +231,18 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
                     $p_size = trim($item['size'] ?? 'M');
                     $p_color = trim($item['color'] ?? 'Mặc định');
                     $subtotal = $p_price * $p_qty;
+                    $variant_id = (int)($cart_variant_ids[$cart_key] ?? 0);
 
-                    $detail_stmt->bind_param("isdissd", $order_id, $p_name, $p_price, $p_qty, $p_size, $p_color, $subtotal);
+                    $detail_stmt->bind_param("iiisdissd", $order_id, $p_id, $variant_id, $p_name, $p_price, $p_qty, $p_size, $p_color, $subtotal);
                     if (!$detail_stmt->execute()) {
                         throw new Exception("Có lỗi xảy ra khi lưu chi tiết đơn hàng.");
                     }
                 }
                 $detail_stmt->close();
 
-                $conn->commit();
+                if (!$conn->commit()) {
+                    throw new Exception("Không thể hoàn tất đơn hàng.");
+                }
 
                 $_SESSION['cart'] = [];
                 $success_order_id = $order_id;
@@ -460,8 +553,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['checkout'])) 
         .success-qr-card { background: #f0fdf4; border: 2px solid #22c55e; border-radius: 14px; padding: 20px; margin: 20px 0; text-align: center; }
     </style>
     <link rel="stylesheet" href="shipping-ui.css?v=<?= filemtime(__DIR__ . '/shipping-ui.css') ?>">
+    <link rel="stylesheet" href="consultation-chat.css?v=<?= filemtime(__DIR__ . '/consultation-chat.css') ?>">
 </head>
-<body class="shipping-flow-page">
+<body class="shipping-flow-page storefront-page dark-mode">
 <?php
 $shipping_header_active = 'checkout';
 require 'inc/shipping-header.php';
@@ -612,8 +706,9 @@ require 'inc/shipping-header.php';
                 <p class="shipping-panel-description">Nhập địa chỉ nhận hàng để xem ước tính phí và thời gian giao.</p>
 
                 <form method="POST" id="checkoutForm">
-                    <input type="hidden" name="shipping_fee" id="shippingFeeInput" value="0">
+                    <input type="hidden" name="shipping_fee" id="shippingFeeInput" value="<?= (int)$shippingSettings['shipping_fee'] ?>">
                     <input type="hidden" name="discount_applied" id="discountInput" value="0">
+                    <input type="hidden" name="coupon_code" id="couponCodeHidden" value="">
 
                     <div class="form-group">
                         <label for="customerFullname">Họ tên người nhận *</label>
@@ -1236,6 +1331,7 @@ require 'inc/shipping-header.php';
             if (data.status === 'success') {
                 currentDiscount = data.discount;
                 document.getElementById('discountInput').value = currentDiscount;
+                document.getElementById('couponCodeHidden').value = data.code;
                 document.getElementById('discountDisplay').innerText = '-' + data.discount_text;
                 document.getElementById('discountRow').style.display = 'flex';
                 msgEl.dataset.state = 'success';
@@ -1246,6 +1342,11 @@ require 'inc/shipping-header.php';
                 }
                 recalcFinalTotal();
             } else {
+                currentDiscount = 0;
+                document.getElementById('discountInput').value = 0;
+                document.getElementById('couponCodeHidden').value = '';
+                document.getElementById('discountRow').style.display = 'none';
+                recalcFinalTotal();
                 msgEl.dataset.state = 'error';
                 const message = String(data.message || 'Mã giảm giá không thể áp dụng.').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
                 msgEl.textContent = message;
@@ -1256,6 +1357,11 @@ require 'inc/shipping-header.php';
         })
         .catch(err => {
             console.error('Lỗi áp dụng mã giảm giá:', err);
+            currentDiscount = 0;
+            document.getElementById('discountInput').value = 0;
+            document.getElementById('couponCodeHidden').value = '';
+            document.getElementById('discountRow').style.display = 'none';
+            recalcFinalTotal();
             msgEl.dataset.state = 'error';
             msgEl.textContent = 'Không thể kết nối để kiểm tra mã giảm giá. Vui lòng thử lại.';
         });
@@ -1420,5 +1526,6 @@ require 'inc/shipping-header.php';
 <?php endif; ?>
 
 <?php require_once 'inc/voucher-modal.php'; ?>
+<?php require_once 'inc/consultation-chat.php'; ?>
 </body>
 </html>

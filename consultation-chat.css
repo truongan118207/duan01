@@ -1,0 +1,323 @@
+.consult-chat-widget {
+    --chat-surface: #1c1c1e;
+    --chat-base: #111111;
+    --chat-border: #27272a;
+    --chat-text: #f4f4f5;
+    --chat-muted: #a1a1aa;
+    --chat-accent: #c8a97e;
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 4500;
+    color: var(--chat-text);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.consult-chat-widget *,
+.consult-chat-widget *::before,
+.consult-chat-widget *::after {
+    box-sizing: border-box;
+}
+
+.consult-chat-launcher {
+    min-height: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border: 1px solid var(--chat-accent);
+    border-radius: 6px;
+    background: var(--chat-accent);
+    color: #111111;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.consult-chat-unread {
+    min-width: 20px;
+    height: 20px;
+    display: inline-grid;
+    place-items: center;
+    padding: 0 5px;
+    border: 1px solid var(--chat-text);
+    border-radius: 4px;
+    background: var(--chat-base);
+    color: var(--chat-text);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+.consult-chat-panel {
+    position: absolute;
+    right: 0;
+    bottom: 60px;
+    width: min(380px, calc(100vw - 32px));
+    max-height: min(620px, calc(100vh - 100px));
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--chat-border);
+    border-radius: 8px;
+    background: var(--chat-surface);
+    color: var(--chat-text);
+}
+
+.consult-chat-panel[hidden],
+.consult-chat-widget [hidden] {
+    display: none !important;
+}
+
+.consult-chat-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px;
+    border-bottom: 1px solid var(--chat-border);
+}
+
+.consult-chat-header h2 {
+    margin: 0;
+    color: var(--chat-text);
+    font-size: 15px;
+    font-weight: 650;
+    line-height: 1.4;
+}
+
+.consult-chat-presence {
+    margin: 4px 0 0;
+    color: var(--chat-muted);
+    font-size: 12px;
+}
+
+.consult-chat-presence.is-online {
+    color: var(--chat-text);
+}
+
+.consult-chat-close,
+.consult-chat-share {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    min-height: 36px;
+    border: 1px solid var(--chat-border);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--chat-text);
+    cursor: pointer;
+}
+
+.consult-chat-code {
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--chat-border);
+    color: var(--chat-muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+.consult-chat-messages {
+    min-height: 180px;
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    background: var(--chat-base);
+}
+
+.consult-chat-empty {
+    margin: 0;
+    color: var(--chat-muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.consult-chat-message {
+    width: fit-content;
+    max-width: 92%;
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--chat-border);
+    border-radius: 6px;
+    background: var(--chat-surface);
+}
+
+.consult-chat-message.is-customer {
+    margin-left: auto;
+    background: #27272a;
+}
+
+.consult-chat-message-text {
+    margin: 0;
+    color: var(--chat-text);
+    font-size: 13px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.consult-chat-message-time {
+    display: block;
+    margin-top: 6px;
+    color: var(--chat-muted);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+}
+
+.consult-chat-product {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 10px;
+    margin-top: 10px;
+    padding: 8px;
+    border: 1px solid var(--chat-border);
+    border-radius: 6px;
+    background: var(--chat-base);
+}
+
+.consult-chat-product img {
+    width: 64px;
+    height: 80px;
+    border: 1px solid var(--chat-border);
+    border-radius: 4px;
+    object-fit: cover;
+    background: var(--chat-surface);
+}
+
+.consult-chat-product-info {
+    min-width: 0;
+}
+
+.consult-chat-product-name {
+    margin: 0 0 4px;
+    color: var(--chat-text);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.consult-chat-product-price,
+.consult-chat-product-size {
+    display: block;
+    margin-top: 4px;
+    color: var(--chat-muted);
+    font-size: 11px;
+}
+
+.consult-chat-product button {
+    min-height: 32px;
+    margin-top: 8px;
+    padding: 6px 8px;
+    border: 1px solid var(--chat-border);
+    border-radius: 4px;
+    background: var(--chat-surface);
+    color: var(--chat-text);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.consult-chat-product button:disabled {
+    color: var(--chat-muted);
+    cursor: not-allowed;
+}
+
+.consult-chat-start {
+    display: block;
+    margin: 12px 16px;
+    padding: 10px 12px;
+    border: 1px solid var(--chat-border);
+    border-radius: 6px;
+    color: var(--chat-text);
+    font-size: 12px;
+    text-align: center;
+    text-decoration: none;
+}
+
+.consult-chat-compose {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 8px;
+    padding: 12px;
+    border-top: 1px solid var(--chat-border);
+}
+
+.consult-chat-compose textarea {
+    width: 100%;
+    min-height: 42px;
+    max-height: 100px;
+    resize: vertical;
+    padding: 10px;
+    border: 1px solid var(--chat-border);
+    border-radius: 6px;
+    background: var(--chat-base);
+    color: var(--chat-text);
+    font: inherit;
+    font-size: 13px;
+}
+
+.consult-chat-compose textarea::placeholder {
+    color: var(--chat-muted);
+}
+
+.consult-chat-compose button {
+    min-height: 42px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 12px;
+    border: 1px solid var(--chat-accent);
+    border-radius: 6px;
+    background: var(--chat-accent);
+    color: #111111;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.consult-chat-compose button:disabled {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+.consult-chat-status {
+    min-height: 16px;
+    margin: 0;
+    padding: 0 16px 8px;
+    color: var(--chat-muted);
+    font-size: 11px;
+}
+
+.consult-chat-share {
+    width: calc(100% - 24px);
+    min-height: 34px;
+    margin: 0 12px 12px;
+    font-size: 11px;
+}
+
+@media (max-width: 600px) {
+    .consult-chat-widget {
+        right: 12px;
+        bottom: 12px;
+    }
+
+    .consult-chat-panel {
+        right: -4px;
+        bottom: 56px;
+        width: min(380px, calc(100vw - 24px));
+        max-height: calc(100vh - 84px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .consult-chat-widget *,
+    .consult-chat-widget *::before,
+    .consult-chat-widget *::after {
+        scroll-behavior: auto !important;
+    }
+}

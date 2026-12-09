@@ -23,23 +23,6 @@ $shipping_header_active = $shipping_header_active ?? '';
                 <?= get_icon('package', '', 16) ?>
                 <span class="nav-label">Tra cứu đơn</span>
             </a>
-            <button type="button" class="shipping-theme-toggle" id="shippingThemeToggle" aria-label="Đổi giao diện sáng tối" aria-pressed="false" onclick="toggleShippingTheme()">
-                <span class="theme-icon-moon"><?= get_icon('moon', '', 16) ?></span>
-                <span class="theme-icon-sun"><?= get_icon('sun', '', 16) ?></span>
-                <span class="theme-toggle-label">Giao diện</span>
-            </button>
         </nav>
     </div>
 </header>
-<script>
-    if (localStorage.getItem('darkMode') === 'enabled') {
-        document.body.classList.add('dark-mode');
-        document.getElementById('shippingThemeToggle').setAttribute('aria-pressed', 'true');
-    }
-
-    function toggleShippingTheme() {
-        const enabled = document.body.classList.toggle('dark-mode');
-        localStorage.setItem('darkMode', enabled ? 'enabled' : 'disabled');
-        document.getElementById('shippingThemeToggle').setAttribute('aria-pressed', enabled ? 'true' : 'false');
-    }
-</script>

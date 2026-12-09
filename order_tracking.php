@@ -73,8 +73,9 @@ $shipping_header_active = 'tracking';
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=<?= filemtime(__DIR__ . '/style.css') ?>">
     <link rel="stylesheet" href="shipping-ui.css?v=<?= filemtime(__DIR__ . '/shipping-ui.css') ?>">
+    <link rel="stylesheet" href="consultation-chat.css?v=<?= filemtime(__DIR__ . '/consultation-chat.css') ?>">
 </head>
-<body class="shipping-flow-page">
+<body class="shipping-flow-page storefront-page dark-mode">
     <?php require 'inc/shipping-header.php'; ?>
 
     <main class="track-page">
@@ -236,5 +237,6 @@ $shipping_header_active = 'tracking';
             </section>
         <?php endif; ?>
     </main>
+    <?php require 'inc/consultation-chat.php'; ?>
 </body>
 </html>

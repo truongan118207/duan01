@@ -1,6 +1,13 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/../config.php';
+$shipping_settings = ['shipping_fee' => 20000, 'free_shipping_threshold' => 500000];
+$shipping_settings_result = $conn->query("SELECT setting_key, setting_value FROM settings WHERE setting_key IN ('shipping_fee', 'free_shipping_threshold')");
+if ($shipping_settings_result) {
+    while ($setting = $shipping_settings_result->fetch_assoc()) {
+        $shipping_settings[$setting['setting_key']] = max(0, (float)$setting['setting_value']);
+    }
+}
 if (session_status() === PHP_SESSION_ACTIVE) {
     session_write_close();
 }
@@ -43,6 +50,7 @@ if ($action === 'provinces') {
 // HÀM TÍNH TOÁN CƯỚC THEO SỐ KM ĐƯỜNG BỘ THỰC TẾ
 // -------------------------------------------------------------
 function compute_shipping_fee_by_km($distance_km, $carrier, $total_amount) {
+    global $shipping_settings;
     // Biểu phí chuẩn theo khoảng cách đường bộ xe chạy từ kho Sóc Sơn:
     // - Dưới 5km (nội huyện Sóc Sơn / lân cận kho): 15.000đ
     // - 5km - 15km (Mê Linh, Đông Anh, lân cận): 22.000đ
@@ -76,10 +84,11 @@ function compute_shipping_fee_by_km($distance_km, $carrier, $total_amount) {
     } elseif ($carrier === 'ghtk') {
         $fee = max(15000, $fee - 2000);
     }
+    $fee = max($fee, (float)$shipping_settings['shipping_fee']);
 
     // Miễn phí ship cho đơn từ 500.000đ (ngoại trừ hỏa tốc siêu gấp)
     $is_freeship = false;
-    if ($total_amount >= 500000 && $carrier !== 'express') {
+    if ($total_amount >= (float)$shipping_settings['free_shipping_threshold'] && $carrier !== 'express') {
         $fee = 0;
         $is_freeship = true;
     }

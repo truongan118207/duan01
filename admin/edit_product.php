@@ -1,6 +1,9 @@
 <?php
 require_once '../config.php';
 require_once 'auth.php';
+$legacyProductId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+header('Location: products.php' . ($legacyProductId ? '?edit=' . $legacyProductId : ''));
+exit;
 
 $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
 $stmt = $conn->prepare("SELECT * FROM products WHERE id = ?");
@@ -68,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <div class="form-card">
     <div class="form-header">
-        <h2>✏️ Cập Nhật Sản Phẩm #<?= $product['id'] ?></h2>
+        <h2>Cập Nhật Sản Phẩm #<?= $product['id'] ?></h2>
     </div>
 
     <?php if ($error): ?>
@@ -123,7 +126,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <div class="checkbox-group">
             <input type="checkbox" name="is_hot" id="is_hot" value="1" <?= !empty($product['is_hot']) ? 'checked' : '' ?>>
-            <label for="is_hot" style="cursor:pointer; font-weight: 600;">🔥 Đặt làm Sản Phẩm Bán Chạy (Hot)</label>
+            <label for="is_hot" style="cursor:pointer; font-weight: 600;">Đặt làm Sản Phẩm Bán Chạy (Hot)</label>
         </div>
 
         <div class="form-group">

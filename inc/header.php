@@ -4,6 +4,7 @@
  * Cố định thanh menu (Sticky Header & Navbar), tối giản hóa các nút bấm, bỏ nút quản trị
  */
 $current_gender = trim($_GET['gender'] ?? ($_COOKIE['survey_gender'] ?? ''));
+$is_homepage = basename($_SERVER['SCRIPT_NAME'] ?? '') === 'index.php';
 ?>
 <!DOCTYPE html>
 <html lang="vi">
@@ -16,8 +17,9 @@ $current_gender = trim($_GET['gender'] ?? ($_COOKIE['survey_gender'] ?? ''));
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=<?= filemtime(__DIR__ . '/../style.css') ?>">
+    <link rel="stylesheet" href="consultation-chat.css?v=<?= filemtime(__DIR__ . '/../consultation-chat.css') ?>">
 </head>
-<body>
+<body class="storefront-page dark-mode<?= $is_homepage ? ' home-page' : '' ?>">
 
 <!-- 1. Thanh Thông Báo Đầu Trang (Top Announcement Bar) -->
 <div class="top-ticker-bar">

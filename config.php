@@ -31,13 +31,22 @@ if ($conn->connect_error) {
         || (strpos($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json') !== false);
     if ($is_api_req) {
         header('Content-Type: application/json; charset=utf-8');
+        if (basename($_SERVER['SCRIPT_NAME'] ?? '') === 'chat_sync.php') {
+            die(json_encode([
+                'success' => false,
+                'messages' => [],
+                'ticket_status' => null,
+                'server_time' => date('Y-m-d H:i:s'),
+                'message' => 'Không thể kết nối cơ sở dữ liệu.',
+            ], JSON_UNESCAPED_UNICODE));
+        }
         die(json_encode([
             'status'  => 'error',
             'message' => 'Hệ thống đang quá tải kết nối cơ sở dữ liệu, vui lòng thử lại sau giây lát.'
         ], JSON_UNESCAPED_UNICODE));
     }
     die("<div style='font-family:Segoe UI,sans-serif;padding:24px;color:#721c24;background:#f8d7da;border:1px solid #f5c6cb;border-radius:8px;max-width:650px;margin:40px auto;line-height:1.6;'>
-        <h3 style='margin-top:0;'>⚠️ Chưa kết nối được MySQL trên XAMPP</h3>
+        <h3 style='margin-top:0;'>Chưa kết nối được MySQL trên XAMPP</h3>
         <p>Vui lòng mở <b>XAMPP Control Panel</b> và nhấn <b>Start</b> dịch vụ <b>MySQL</b> & <b>Apache</b>.</p>
         <small style='color:#666;'>Chi tiết lỗi: " . htmlspecialchars($conn->connect_error) . "</small>
     </div>");
@@ -45,7 +54,7 @@ if ($conn->connect_error) {
 $conn->set_charset("utf8mb4");
 
 // Chỉ chạy Auto-Migration một lần (tránh lặp lại DDL/SHOW/COUNT trên mọi HTTP request)
-$schema_flag = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'shop_quan_ao_schema_v2.flag';
+$schema_flag = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'shop_quan_ao_schema_v9.flag';
 $db_ready = file_exists($schema_flag) && @$conn->select_db($db);
 
 if (!$db_ready) {
@@ -66,6 +75,19 @@ $conn->query("CREATE TABLE IF NOT EXISTS `products` (
     `category` VARCHAR(100) DEFAULT 'Áo Sơ Mi',
     `is_hot` TINYINT(1) DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+
+$conn->query("CREATE TABLE IF NOT EXISTS `product_variants` (
+    `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `product_id` INT NOT NULL,
+    `size` VARCHAR(50) NOT NULL,
+    `color` VARCHAR(100) NOT NULL,
+    `stock` INT NOT NULL DEFAULT 0,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY `uq_product_variant` (`product_id`, `size`, `color`),
+    KEY `idx_variant_stock` (`stock`),
+    CONSTRAINT `fk_variant_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;");
 
 $conn->query("CREATE TABLE IF NOT EXISTS `orders` (
     `id` INT AUTO_INCREMENT PRIMARY KEY,
@@ -98,6 +120,28 @@ $conn->query("CREATE TABLE IF NOT EXISTS `coupons` (
     `is_flash_sale` TINYINT(1) DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
 
+// Add promotion limits and expiry fields to an existing coupons table.
+$coupon_columns = [
+    'usage_limit' => "ADD COLUMN `usage_limit` INT NULL DEFAULT NULL",
+    'used_count' => "ADD COLUMN `used_count` INT NOT NULL DEFAULT 0",
+    'expires_at' => "ADD COLUMN `expires_at` DATE NULL DEFAULT NULL",
+];
+foreach ($coupon_columns as $column => $definition) {
+    $check_column = $conn->query("SHOW COLUMNS FROM `coupons` LIKE '" . $conn->real_escape_string($column) . "'");
+    if ($check_column && $check_column->num_rows === 0) {
+        $conn->query("ALTER TABLE `coupons` $definition");
+    }
+}
+
+$conn->query("CREATE TABLE IF NOT EXISTS `settings` (
+    `setting_key` VARCHAR(100) NOT NULL PRIMARY KEY,
+    `setting_value` TEXT NOT NULL,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;");
+$conn->query("INSERT IGNORE INTO `settings` (`setting_key`, `setting_value`) VALUES
+    ('shipping_fee', '20000'),
+    ('free_shipping_threshold', '500000')");
+
 // Tự động thêm cột khung giờ sale nếu bảng coupons đã tồn tại từ trước
 $chk_cp = $conn->query("SHOW COLUMNS FROM `coupons` LIKE 'start_hour'");
 if ($chk_cp && $chk_cp->num_rows == 0) {
@@ -115,10 +159,10 @@ if ($check_c && $check_c->fetch_assoc()['total'] == 0) {
     ('CHAOBAN', 'percent', 10, 200000, 'Giảm 10% cho đơn hàng từ 200k (Mọi lúc)', NULL, NULL, NULL, 0),
     ('FREESHIP', 'fixed', 25000, 300000, 'Hỗ trợ 25k phí ship cho đơn từ 300k', NULL, NULL, NULL, 0),
     ('VIP50K', 'fixed', 50000, 500000, 'Giảm ngay 50.000đ cho đơn VIP từ 500k', NULL, NULL, NULL, 0),
-    ('NIGHTSALE', 'fixed', 40000, 200000, '⚡ Flash Sale Khung Giờ Đêm (20h - 24h) Giảm 40k', 20, 24, NULL, 1),
-    ('FLASH12', 'percent', 20, 200000, '⚡ Khung Giờ Vàng Trưa (11h - 14h) Giảm 20%', 11, 14, NULL, 1),
-    ('GOLDENHOUR', 'percent', 25, 300000, '⚡ Khung Giờ Vàng Tối (17h - 20h) Giảm 25%', 17, 20, NULL, 1),
-    ('SALE1111', 'percent', 30, 150000, '🎉 Siêu Hội Sale 11/11 Giảm Sâu 30%', NULL, NULL, '2026-11-11', 1);");
+    ('NIGHTSALE', 'fixed', 40000, 200000, 'Flash Sale Khung Giờ Đêm (20h - 24h) Giảm 40k', 20, 24, NULL, 1),
+    ('FLASH12', 'percent', 20, 200000, 'Khung Giờ Vàng Trưa (11h - 14h) Giảm 20%', 11, 14, NULL, 1),
+    ('GOLDENHOUR', 'percent', 25, 300000, 'Khung Giờ Vàng Tối (17h - 20h) Giảm 25%', 17, 20, NULL, 1),
+    ('SALE1111', 'percent', 30, 150000, 'Siêu Hội Sale 11/11 Giảm Sâu 30%', NULL, NULL, '2026-11-11', 1);");
 } else {
     // Tự động chuẩn hóa dấu tiếng Việt cho bảng coupons nếu trước đó bị lỗi mã hóa font/dấu (?)
     $chk_q = $conn->query("SELECT COUNT(*) as q_cnt FROM `coupons` WHERE `description` LIKE '%?%'");
@@ -126,10 +170,10 @@ if ($check_c && $check_c->fetch_assoc()['total'] == 0) {
         $conn->query("UPDATE `coupons` SET `description` = 'Giảm 10% cho đơn hàng từ 200k (Mọi lúc)' WHERE `code` = 'CHAOBAN'");
         $conn->query("UPDATE `coupons` SET `description` = 'Hỗ trợ 25k phí ship cho đơn từ 300k' WHERE `code` = 'FREESHIP'");
         $conn->query("UPDATE `coupons` SET `description` = 'Giảm ngay 50.000đ cho đơn VIP từ 500k' WHERE `code` = 'VIP50K'");
-        $conn->query("UPDATE `coupons` SET `description` = '⚡ Flash Sale Khung Giờ Đêm (20h - 24h) Giảm 40k' WHERE `code` = 'NIGHTSALE'");
-        $conn->query("UPDATE `coupons` SET `description` = '⚡ Khung Giờ Vàng Trưa (11h - 14h) Giảm 20%' WHERE `code` = 'FLASH12'");
-        $conn->query("UPDATE `coupons` SET `description` = '⚡ Khung Giờ Vàng Tối (17h - 20h) Giảm 25%' WHERE `code` = 'GOLDENHOUR'");
-        $conn->query("UPDATE `coupons` SET `description` = '🎉 Siêu Hội Sale 11/11 Giảm Sâu 30%' WHERE `code` = 'SALE1111'");
+        $conn->query("UPDATE `coupons` SET `description` = 'Flash Sale Khung Giờ Đêm (20h - 24h) Giảm 40k' WHERE `code` = 'NIGHTSALE'");
+        $conn->query("UPDATE `coupons` SET `description` = 'Khung Giờ Vàng Trưa (11h - 14h) Giảm 20%' WHERE `code` = 'FLASH12'");
+        $conn->query("UPDATE `coupons` SET `description` = 'Khung Giờ Vàng Tối (17h - 20h) Giảm 25%' WHERE `code` = 'GOLDENHOUR'");
+        $conn->query("UPDATE `coupons` SET `description` = 'Siêu Hội Sale 11/11 Giảm Sâu 30%' WHERE `code` = 'SALE1111'");
     }
 
     // Tự động bổ sung mã VIP100K (Giảm 100k cho đơn từ 500k) nếu chưa có
@@ -150,16 +194,149 @@ $conn->query("CREATE TABLE IF NOT EXISTS `order_details` (
     `subtotal` DECIMAL(12, 2) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
 
+$check_product_id_col = $conn->query("SHOW COLUMNS FROM `order_details` LIKE 'product_id'");
+if ($check_product_id_col && $check_product_id_col->num_rows === 0) {
+    $conn->query("ALTER TABLE `order_details` ADD COLUMN `product_id` INT NULL DEFAULT NULL");
+}
+$check_variant_id_col = $conn->query("SHOW COLUMNS FROM `order_details` LIKE 'variant_id'");
+if ($check_variant_id_col && $check_variant_id_col->num_rows === 0) {
+    $conn->query("ALTER TABLE `order_details` ADD COLUMN `variant_id` INT NULL DEFAULT NULL");
+}
+
 $conn->query("CREATE TABLE IF NOT EXISTS `consultations` (
     `id` INT AUTO_INCREMENT PRIMARY KEY,
+    `code` VARCHAR(32) NULL,
+    `user_id` INT NULL DEFAULT NULL,
     `fullname` VARCHAR(100) NOT NULL,
     `phone` VARCHAR(20) NOT NULL,
+    `customer_name` VARCHAR(100) NULL,
+    `guest_contact` VARCHAR(50) NULL,
     `height` VARCHAR(50) NULL,
     `weight` VARCHAR(50) NULL,
     `color` VARCHAR(100) NULL,
     `message` TEXT NULL,
-    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+    `style_tag` VARCHAR(100) NULL,
+    `budget_range` VARCHAR(100) NULL,
+    `status` VARCHAR(30) NOT NULL DEFAULT 'pending',
+    `last_customer_ping` DATETIME NULL DEFAULT NULL,
+    `last_admin_ping` DATETIME NULL DEFAULT NULL,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY `uq_consultation_code` (`code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;");
+
+// Add admin dashboard fields when upgrading an existing consultations table.
+$consultation_columns = [
+    'code' => "ADD COLUMN `code` VARCHAR(32) NULL",
+    'user_id' => "ADD COLUMN `user_id` INT NULL DEFAULT NULL",
+    'product_name' => "ADD COLUMN `product_name` VARCHAR(255) NULL AFTER `color`",
+    'customer_name' => "ADD COLUMN `customer_name` VARCHAR(100) NULL",
+    'guest_contact' => "ADD COLUMN `guest_contact` VARCHAR(50) NULL",
+    'style_tag' => "ADD COLUMN `style_tag` VARCHAR(100) NULL",
+    'budget_range' => "ADD COLUMN `budget_range` VARCHAR(100) NULL",
+    'status' => "ADD COLUMN `status` VARCHAR(30) NOT NULL DEFAULT 'pending'",
+    'last_customer_ping' => "ADD COLUMN `last_customer_ping` DATETIME NULL DEFAULT NULL",
+    'last_admin_ping' => "ADD COLUMN `last_admin_ping` DATETIME NULL DEFAULT NULL",
+    'admin_note' => "ADD COLUMN `admin_note` TEXT NULL",
+    'reply_message' => "ADD COLUMN `reply_message` TEXT NULL",
+    'reply_updated_at' => "ADD COLUMN `reply_updated_at` DATETIME NULL DEFAULT NULL",
+    'updated_at' => "ADD COLUMN `updated_at` DATETIME NULL DEFAULT NULL",
+];
+foreach ($consultation_columns as $column => $definition) {
+    $check_column = $conn->query("SHOW COLUMNS FROM `consultations` LIKE '" . $conn->real_escape_string($column) . "'");
+    if ($check_column && $check_column->num_rows === 0) {
+        $conn->query("ALTER TABLE `consultations` $definition");
+    }
+}
+
+$conn->query("ALTER TABLE `consultations` ENGINE=InnoDB");
+$conn->query("UPDATE `consultations` SET
+    `customer_name` = COALESCE(NULLIF(`customer_name`, ''), `fullname`),
+    `guest_contact` = COALESCE(NULLIF(`guest_contact`, ''), `phone`),
+    `code` = COALESCE(NULLIF(`code`, ''), CONCAT('TV-', LPAD(`id`, 8, '0'))),
+    `updated_at` = COALESCE(`updated_at`, `created_at`),
+    `status` = CASE
+        WHEN `status` = 'Chờ tư vấn' THEN 'pending'
+        WHEN `status` = 'Đã xử lý' THEN 'closed'
+        ELSE `status`
+    END");
+$conn->query("ALTER TABLE `consultations`
+    MODIFY `code` VARCHAR(32) NOT NULL,
+    MODIFY `status` VARCHAR(30) NOT NULL DEFAULT 'pending',
+    MODIFY `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP");
+$consultation_code_index = $conn->query("SHOW INDEX FROM `consultations` WHERE Key_name = 'uq_consultation_code'");
+if ($consultation_code_index && $consultation_code_index->num_rows === 0) {
+    $conn->query("ALTER TABLE `consultations` ADD UNIQUE KEY `uq_consultation_code` (`code`)");
+}
+
+$conn->query("CREATE TABLE IF NOT EXISTS `consultation_messages` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `consultation_id` INT NOT NULL,
+    `sender_type` ENUM('customer', 'shop') NOT NULL,
+    `message_text` TEXT NOT NULL,
+    `is_auto` TINYINT(1) NOT NULL DEFAULT 0,
+    `is_read` TINYINT(1) NOT NULL DEFAULT 0,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_consultation_messages_thread_id` (`consultation_id`, `id`),
+    KEY `idx_consultation_messages_unread` (`consultation_id`, `sender_type`, `is_read`),
+    CONSTRAINT `fk_consultation_messages_thread` FOREIGN KEY (`consultation_id`) REFERENCES `consultations` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+$consultation_message_index = $conn->query(
+    "SHOW INDEX FROM `consultation_messages` WHERE Key_name = 'idx_consultation_messages_thread_id'"
+);
+if ($consultation_message_index && $consultation_message_index->num_rows === 0) {
+    $conn->query(
+        "ALTER TABLE `consultation_messages`
+         ADD KEY `idx_consultation_messages_thread_id` (`consultation_id`, `id`)"
+    );
+}
+
+$conn->query("CREATE TABLE IF NOT EXISTS `consultation_products` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `message_id` INT NOT NULL,
+    `product_id` INT NOT NULL,
+    `suggested_size` VARCHAR(50) NULL DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_consultation_message_product` (`message_id`, `product_id`),
+    KEY `idx_consultation_products_product` (`product_id`),
+    CONSTRAINT `fk_consultation_products_message` FOREIGN KEY (`message_id`) REFERENCES `consultation_messages` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `fk_consultation_products_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+$conn->query("INSERT INTO `consultation_messages`
+    (`consultation_id`, `sender_type`, `message_text`, `is_auto`, `is_read`, `created_at`)
+    SELECT c.`id`, 'customer',
+        CONCAT(
+            'Yêu cầu tư vấn trước đây', CHAR(10),
+            'Họ tên: ', COALESCE(c.`customer_name`, c.`fullname`, ''), CHAR(10),
+            'SĐT/Zalo: ', COALESCE(c.`guest_contact`, c.`phone`, ''), CHAR(10),
+            'Chiều cao: ', COALESCE(NULLIF(c.`height`, ''), 'Chưa cung cấp'), CHAR(10),
+            'Cân nặng: ', COALESCE(NULLIF(c.`weight`, ''), 'Chưa cung cấp'), CHAR(10),
+            'Phong cách: ', COALESCE(NULLIF(c.`style_tag`, ''), 'Chưa cung cấp'), CHAR(10),
+            'Ngân sách: ', COALESCE(NULLIF(c.`budget_range`, ''), 'Chưa cung cấp'),
+            IF(COALESCE(c.`color`, '') <> '', CONCAT(CHAR(10), 'Màu sắc: ', c.`color`), ''),
+            IF(COALESCE(c.`product_name`, '') <> '', CONCAT(CHAR(10), 'Sản phẩm: ', c.`product_name`), ''),
+            IF(COALESCE(c.`message`, '') <> '', CONCAT(CHAR(10), 'Nội dung: ', c.`message`), '')
+        ),
+        0, 1, COALESCE(c.`created_at`, NOW())
+    FROM `consultations` c
+    WHERE NOT EXISTS (
+        SELECT 1 FROM `consultation_messages` m
+        WHERE m.`consultation_id` = c.`id` AND m.`sender_type` = 'customer'
+    )");
+$conn->query("INSERT INTO `consultation_messages`
+    (`consultation_id`, `sender_type`, `message_text`, `is_auto`, `is_read`, `created_at`)
+    SELECT c.`id`, 'shop', c.`reply_message`, 0, 1,
+        COALESCE(c.`reply_updated_at`, c.`updated_at`, c.`created_at`, NOW())
+    FROM `consultations` c
+    WHERE COALESCE(c.`reply_message`, '') <> ''
+      AND NOT EXISTS (
+        SELECT 1 FROM `consultation_messages` m
+        WHERE m.`consultation_id` = c.`id`
+          AND m.`sender_type` = 'shop'
+          AND m.`message_text` = c.`reply_message`
+    )");
 
 $conn->query("CREATE TABLE IF NOT EXISTS `contacts` (
     `id` INT AUTO_INCREMENT PRIMARY KEY,

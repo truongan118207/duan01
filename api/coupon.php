@@ -37,6 +37,16 @@ if ($action === 'active_sales' || $action === 'list') {
                 $reason = "Áp dụng ngày " . date('d/m/Y', strtotime($c['valid_date']));
             }
         }
+        if (!empty($c['expires_at']) && $c['expires_at'] < $current_date) {
+            $is_active_now = false;
+            $reason = 'Mã đã hết hạn ngày ' . date('d/m/Y', strtotime($c['expires_at']));
+        }
+        if ($c['usage_limit'] !== null && (int)$c['used_count'] >= (int)$c['usage_limit']) {
+            $is_active_now = false;
+            $reason = 'Mã đã hết lượt sử dụng';
+        }
+
+        $clean_desc = trim(preg_replace('/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{FE0F}]/u', '', (string)($c['description'] ?? '')));
 
         $list[] = [
             'id'            => $c['id'],
@@ -46,10 +56,13 @@ if ($action === 'active_sales' || $action === 'list') {
             'value_display' => $c['type'] === 'percent' ? $c['value'] . '%' : number_format($c['value'], 0, ',', '.') . 'đ',
             'min_order'     => floatval($c['min_order']),
             'min_order_text'=> number_format($c['min_order'], 0, ',', '.') . ' VNĐ',
-            'description'   => $c['description'],
+            'description'   => $clean_desc,
             'start_hour'    => $c['start_hour'],
             'end_hour'      => $c['end_hour'],
             'valid_date'    => $c['valid_date'],
+            'expires_at'    => $c['expires_at'],
+            'usage_limit'   => $c['usage_limit'],
+            'used_count'    => intval($c['used_count']),
             'is_flash_sale' => intval($c['is_flash_sale']),
             'is_active_now' => $is_active_now,
             'time_note'     => $reason ?: 'Đang áp dụng'
@@ -75,7 +88,7 @@ if ($action === 'active_sales' || $action === 'list') {
 $code = trim($_POST['code'] ?? '');
 $total_amount = floatval($_POST['total_amount'] ?? 0);
 
-if ($code === '') {
+if ($code === '' || $total_amount < 0) {
     echo json_encode(['status' => 'error', 'message' => 'Vui lòng nhập mã giảm giá!'], JSON_UNESCAPED_UNICODE);
     exit;
 }
@@ -89,6 +102,14 @@ if (!$coupon) {
     echo json_encode(['status' => 'error', 'message' => 'Mã giảm giá không tồn tại!'], JSON_UNESCAPED_UNICODE);
     exit;
 }
+if ($coupon['usage_limit'] !== null && (int)$coupon['used_count'] >= (int)$coupon['usage_limit']) {
+    echo json_encode(['status' => 'error', 'message' => 'Mã giảm giá đã hết lượt sử dụng.'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+if (!empty($coupon['expires_at']) && $coupon['expires_at'] < $current_date) {
+    echo json_encode(['status' => 'error', 'message' => 'Mã giảm giá đã hết hạn.'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
 
 // KIỂM TRA KHUNG GIỜ VÀNG (FLASH SALE HOURS)
 if ($coupon['start_hour'] !== null && $coupon['end_hour'] !== null) {
@@ -98,7 +119,7 @@ if ($coupon['start_hour'] !== null && $coupon['end_hour'] !== null) {
     if ($current_hour < $sh || $current_hour >= $eh) {
         echo json_encode([
             'status'  => 'error',
-            'message' => "⚡ Mã '{$coupon['code']}' chỉ áp dụng trong KHUNG GIỜ VÀNG từ {$sh}:00 đến {$eh}:00! (Hiện tại là $current_time_str). Vui lòng quay lại trong khung giờ này!"
+            'message' => "Mã '{$coupon['code']}' chỉ áp dụng trong khung giờ từ {$sh}:00 đến {$eh}:00 (Hiện tại là $current_time_str)."
         ], JSON_UNESCAPED_UNICODE);
         exit;
     }
@@ -110,7 +131,7 @@ if ($coupon['valid_date'] !== null) {
         $formatted_date = date('d/m/Y', strtotime($coupon['valid_date']));
         echo json_encode([
             'status'  => 'error',
-            'message' => "🎉 Mã '{$coupon['code']}' là mã Siêu Sale chỉ áp dụng duy nhất trong ngày $formatted_date!"
+            'message' => "Mã '{$coupon['code']}' chỉ áp dụng duy nhất trong ngày $formatted_date."
         ], JSON_UNESCAPED_UNICODE);
         exit;
     }
@@ -141,7 +162,7 @@ echo json_encode([
     'code'            => strtoupper($coupon['code']),
     'discount'        => $discount,
     'discount_text'   => number_format($discount, 0, ',', '.') . ' VNĐ',
-    'description'     => $coupon['description'],
+    'description'     => trim(preg_replace('/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{FE0F}]/u', '', (string)($coupon['description'] ?? ''))),
     'is_flash_sale'   => intval($coupon['is_flash_sale']),
     'new_total'       => $final_total,
     'new_total_text'  => number_format($final_total, 0, ',', '.') . ' VNĐ'
